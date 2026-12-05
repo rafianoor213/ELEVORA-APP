@@ -585,7 +585,6 @@ function App() {
         <div className="content-wrap">
           <div className="page-heading">
             <div>
-              <div className="eyebrow">WEDNESDAY, NOVEMBER 18, 2026</div>
               <h1>{pageTitle[page]}</h1>
               <p>
                 {page === 'Overview'
