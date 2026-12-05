@@ -8,6 +8,12 @@
 
 ---
 
+## 🌐 Live Demo
+
+🔗 **Live Application:** https://elevoraapp.netlify.app/
+
+---
+
 ## 🌟 Executive Summary
 
 **Elevora AI** is a complete, modern, responsive web application built for the **LearnSphere AI Hackathon**.
