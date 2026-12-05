@@ -12,6 +12,8 @@ import {
   CircleHelp,
   Code2,
   Compass,
+  ExternalLink,
+  Github,
   LayoutDashboard,
   Lightbulb,
   Menu,
@@ -22,6 +24,7 @@ import {
   Sparkles,
   Target,
   TrendingUp,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -151,6 +154,13 @@ const nav = [
     ],
   },
 ];
+const teamMembers = [
+  { name: 'Jarin Tasnim Maisha', role: 'Team Lead · Researcher & Organizer' },
+  { name: 'Rafia Nigar Noor', role: 'Lead Developer & Researcher' },
+  { name: 'Efat Ahmed', role: 'Developer & Designer' },
+  { name: 'Wasifa Afsara', role: 'Lead Researcher' },
+  { name: 'Subaita Binte Belal', role: 'Researcher & Contributor' },
+];
 function safeGetItem(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -242,6 +252,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [projectBusy, setProjectBusy] = useState(false);
+  const [teamModal, setTeamModal] = useState(false);
   useEffect(() => {
     safeSetItem('elevora-profile', JSON.stringify(profile));
   }, [profile]);
@@ -853,7 +864,7 @@ function App() {
                     'How do I build a strong portfolio?',
                     'Am I ready for an internship?',
                   ].map(q => (
-                    <button onClick={() => setQuestion(q)}>{q}</button>
+                    <button key={q} onClick={() => setQuestion(q)}>{q}</button>
                   ))}
                 </div>
                 <textarea
@@ -904,7 +915,7 @@ function App() {
                 <div className="divider-line" />
                 <h4>Suggested focus areas</h4>
                 {missing.slice(0, 4).map(s => (
-                  <div className="focus-pill">
+                  <div className="focus-pill" key={s}>
                     <Target size={13} />
                     {s}
                   </div>
@@ -931,7 +942,7 @@ function App() {
                     Illustrative frequency across our sample listings.
                   </p>
                   {requiredSkills.map((s, i) => (
-                    <div className="market-skill">
+                    <div className="market-skill" key={s}>
                       <span>{s}</span>
                       <div className="market-bar">
                         <i
@@ -975,7 +986,7 @@ function App() {
               </div>
               <div className="job-list">
                 {jobs.map(j => (
-                  <div className="panel job-row">
+                  <div className="panel job-row" key={j.title}>
                     <div className="company-mark">{j.company.slice(0, 1)}</div>
                     <div className="job-main">
                       <b>{j.title}</b>
@@ -984,7 +995,7 @@ function App() {
                       </span>
                       <div className="tag-row">
                         {j.skills.map(s => (
-                          <span>{s}</span>
+                          <span key={s}>{s}</span>
                         ))}
                       </div>
                     </div>
@@ -1036,7 +1047,7 @@ function App() {
                   {requiredSkills
                     .filter(s => !missing.includes(s))
                     .map(s => (
-                      <div className="skill-line">
+                      <div className="skill-line" key={s}>
                         <span>{s}</span>
                         <span className="status-have">
                           <Check size={14} /> In profile
@@ -1055,7 +1066,7 @@ function App() {
                     </span>
                   </div>
                   {missing.map((s, i) => (
-                    <div className="skill-line">
+                    <div className="skill-line" key={s}>
                       <span>{s}</span>
                       <span className={i < 2 ? 'priority high' : 'priority'}>
                         {i < 2 ? 'High priority' : 'Next step'}
@@ -1102,8 +1113,9 @@ function App() {
                 </div>
               </div>
               <div className="roadmap-list">
-                {lessons.map((l, i) => (
+                {lessons.map(l => (
                   <div
+                    key={l.id}
                     className={
                       completed.includes(l.id)
                         ? 'roadmap-item done'
@@ -1180,7 +1192,7 @@ function App() {
                       'Event handling',
                       'Responsive design',
                     ].map(s => (
-                      <span>{s}</span>
+                      <span key={s}>{s}</span>
                     ))}
                   </div>
                   <h4>Assessment rubric</h4>
@@ -1191,7 +1203,7 @@ function App() {
                     'User interactions',
                     'Code organization',
                   ].map((s, i) => (
-                    <div className="rubric-row">
+                    <div className="rubric-row" key={s}>
                       <span>{s}</span>
                       <b>{[20, 20, 25, 20, 15][i]} pts</b>
                     </div>
@@ -1306,13 +1318,13 @@ function App() {
                   <h4>Skills in your profile</h4>
                   <div className="tag-row">
                     {profile.skills.map(s => (
-                      <span>{s} · Self-reported</span>
+                      <span key={s}>{s} · Self-reported</span>
                     ))}
                   </div>
                   <h4>Learning completed</h4>
                   <div className="tag-row">
                     {completed.map(id => (
-                      <span className="tag-green">
+                      <span className="tag-green" key={id}>
                         {lessons.find(l => l.id === id)?.skill} · Completed
                       </span>
                     ))}
@@ -1376,8 +1388,8 @@ function App() {
                 </span>
               </div>
               <div className="opportunity-list">
-                {jobs.map((j, i) => (
-                  <div className="panel opportunity-card">
+                {jobs.map(j => (
+                  <div className="panel opportunity-card" key={j.title}>
                     <div className="opportunity-card-top">
                       <div className="company-mark large">
                         {j.company.slice(0, 1)}
@@ -1406,6 +1418,7 @@ function App() {
                     <div className="tag-row">
                       {j.skills.map(s => (
                         <span
+                          key={s}
                           className={
                             profile.skills.includes(s) ||
                             completed.some(id =>
@@ -1447,15 +1460,77 @@ function App() {
             </>
           )}
           <footer className="page-footer">
-            <span>© 2026 Elevora AI</span>
-            <span>
-              <ShieldCheck size={13} /> Demo workspace · Progress saved in this
-              browser
+            <span className="footer-copy">
+              © 2026 ELEVORA AI. All rights reserved.
             </span>
-            <span>Learn. Prove. Earn.</span>
+            <a
+              className="footer-source-link"
+              href="https://github.com/rafianoor213/ELEVORA-APP"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View Source Code on GitHub (opens in a new tab)"
+            >
+              <Github size={14} className="footer-github-icon" aria-hidden="true" />
+              <span>View Source Code</span>
+              <ExternalLink
+                size={12}
+                className="footer-external-icon"
+                aria-hidden="true"
+              />
+            </a>
+            <button
+              className="footer-team-btn"
+              onClick={() => setTeamModal(true)}
+            >
+              <Users size={13} /> Team Ctrl Alt Elite
+            </button>
           </footer>
         </div>
       </main>
+      {teamModal && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setTeamModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="team-modal-heading"
+        >
+          <div className="team-modal" onClick={e => e.stopPropagation()}>
+            <div className="team-modal-head">
+              <div>
+                <div className="eyebrow">TEAM CTRL ALT ELITE</div>
+                <h2 id="team-modal-heading" className="team-modal-title">
+                  Meet the Team Behind ELEVORA AI
+                </h2>
+                <p className="muted">
+                  Turn your potential into opportunity — built with passion for
+                  career readiness and practical skill verification.
+                </p>
+              </div>
+              <button
+                className="icon-btn"
+                aria-label="Close team modal"
+                onClick={() => setTeamModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="team-grid">
+              {teamMembers.map(member => (
+                <div className="team-member-card" key={member.name}>
+                  <div className="avatar small">
+                    {member.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div>
+                    <strong>{member.name}</strong>
+                    <span>{member.role}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {notice && (
         <div className="toast">
           <CheckCircle2 size={17} />
