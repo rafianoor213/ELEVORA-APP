@@ -280,8 +280,10 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/resources</b><small>Free learning resources and fresh developer articles</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/resources', 'resources')}><Copy size={15} /></button></div>
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/jobs</b><small>External entry-level job listings</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/jobs', 'jobs')}><Copy size={15} /></button></div>
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/events</b><small>Official seminar and event discovery directories</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/events', 'events')}><Copy size={15} /></button></div>
+        <div className="api-endpoint"><div><span>GET</span><b>/api/v1/knowledge?q=...</b><small>Source-grounded keyword retrieval; returns excerpts and provenance, not an AI-generated answer</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/knowledge?q=skill%20readiness', 'knowledge')}><Copy size={15} /></button></div>
         <h3 className="toolkit-subheading">Example request</h3>
-        <pre className="api-code">fetch('/api/v1/resources')\n  .then(response =&gt; response.json())\n  .then(data =&gt; console.log(data.items));</pre>
+        <pre className="api-code">fetch('/api/v1/knowledge?q=skill%20readiness')\n  .then(response =&gt; response.json())\n  .then(data =&gt; console.log(data.sources));</pre>
+        <p className="sample-note">Retrieval currently uses transparent keyword ranking over approved source passages. It is not a vector database or semantic embedding search. MCP tools are available as a local stdio server in the GitHub repository.</p>
         <button className="btn btn-outline" onClick={() => window.open('/api/v1', '_blank', 'noopener,noreferrer')}>Open API index <ExternalLink size={14} /></button>
         {copied && <p className="sample-note">Endpoint path copied.</p>}
       </section>}

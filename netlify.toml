@@ -6,6 +6,12 @@
   NODE_VERSION = "22"
 
 [[redirects]]
+  from = "/api/v1/knowledge"
+  to = "/.netlify/functions/knowledge"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/v1"
   to = "/.netlify/functions/elevora-api"
   status = 200
