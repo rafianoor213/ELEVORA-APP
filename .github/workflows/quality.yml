@@ -17,6 +17,7 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run build
+      - run: node --test tests/*.test.mjs
 
   python-and-mcp:
     runs-on: ubuntu-latest
