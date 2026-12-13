@@ -40,7 +40,8 @@ export const handler = async (event) => {
       endpoints: [
         { method: "GET", path: "/api/v1/resources", description: "Free learning resources and recent developer articles." },
         { method: "GET", path: "/api/v1/jobs", description: "External job-board listings from Arbeitnow." },
-        { method: "GET", path: "/api/v1/events", description: "Official seminar and event discovery directories." }
+        { method: "GET", path: "/api/v1/events", description: "Official seminar and event discovery directories." },
+        { method: "GET", path: "/api/v1/knowledge?q=...", description: "Keyword-ranked retrieval of approved ELEVORA knowledge with source excerpts." }
       ],
       data_policy: "Public discovery data only. No private user profiles, CVs or application data are exposed."
     });
