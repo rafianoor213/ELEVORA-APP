@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import CareerToolkit from './CareerToolkit';
 
 import {
   Activity,
@@ -151,6 +152,7 @@ const nav = [
       { id: 'Projects', icon: Code2 },
       { id: 'My Portfolio', icon: Award },
       { id: 'Opportunities', icon: Rocket },
+      { id: 'Career Toolkit', icon: Sparkles },
     ],
   },
 ];
@@ -253,6 +255,11 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [projectBusy, setProjectBusy] = useState(false);
   const [teamModal, setTeamModal] = useState(false);
+  const [textScale, setTextScale] = useState(() => readSaved('elevora-text-scale', 1));
+  useEffect(() => {
+    document.documentElement.style.zoom = String(textScale);
+    safeSetItem('elevora-text-scale', JSON.stringify(textScale));
+  }, [textScale]);
   useEffect(() => {
     safeSetItem('elevora-profile', JSON.stringify(profile));
   }, [profile]);
@@ -362,6 +369,7 @@ function App() {
     Projects: 'Practical projects',
     'My Portfolio': 'Your skill portfolio',
     Opportunities: 'Matched opportunities',
+    'Career Toolkit': 'Your AI career toolkit',
   };
 
   if (onboarding)
@@ -565,6 +573,10 @@ function App() {
             Workspace <span>/</span> <b>{page}</b>
           </div>
           <div className="top-actions">
+            <div className="text-size-controls" aria-label="Text size controls">
+              <button type="button" onClick={() => setTextScale(value => Math.max(0.9, Number((value - 0.05).toFixed(2))))} aria-label="Decrease text size">A−</button>
+              <button type="button" onClick={() => setTextScale(value => Math.min(1.2, Number((value + 0.05).toFixed(2))))} aria-label="Increase text size">A+</button>
+            </div>
             <span className="demo-pill">
               <span /> DEMO MODE
             </span>
@@ -1458,6 +1470,7 @@ function App() {
               </div>
             </>
           )}
+          {page === 'Career Toolkit' && <CareerToolkit profile={profile} />}
           <footer className="page-footer">
             <span className="footer-copy">
               © 2026 ELEVORA AI. All rights reserved.
