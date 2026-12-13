@@ -56,6 +56,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
   const [busy, setBusy] = useState(false);
   const [resources, setResources] = useState<FeedItem[]>([]);
   const [jobs, setJobs] = useState<FeedItem[]>([]);
+  const [eventLinks, setEventLinks] = useState<FeedItem[]>([]);
   const [feedBusy, setFeedBusy] = useState(false);
   const [feedError, setFeedError] = useState('');
   const [notice, setNotice] = useState('');
@@ -82,6 +83,19 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         if (active) setFeedError('Live discovery is temporarily unavailable. You can still use the verified free-learning and event directories below.');
       })
       .finally(() => { if (active) setFeedBusy(false); });
+    return () => { active = false; };
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== 'events') return;
+    let active = true;
+    fetch('/api/v1/events')
+      .then(async response => {
+        if (!response.ok) throw new Error('Event directory unavailable');
+        return response.json();
+      })
+      .then(data => { if (active) setEventLinks(Array.isArray(data.items) ? data.items : []); })
+      .catch(() => { if (active) setEventLinks([]); });
     return () => { active = false; };
   }, [tab]);
 
@@ -219,7 +233,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         <p className="sample-note">Background push alerts while the app is closed require a push service, saved subscriptions and server-side scheduling. This version does not claim to provide those yet.</p>
         <h3 className="toolkit-subheading">Seminar & event calendars</h3>
         <div className="toolkit-resource-grid">
-          {eventSources.map(item => <a className="toolkit-resource" href={item.url} target="_blank" rel="noreferrer" key={item.title}><Bell size={18} /><b>{item.title}</b><span>{item.detail}</span><small>Browse events <ExternalLink size={12} /></small></a>)}
+          {(eventLinks.length ? eventLinks : eventSources).map(item => <a className="toolkit-resource" href={item.url} target="_blank" rel="noreferrer" key={item.title}><Bell size={18} /><b>{item.title}</b><span>{item.detail}</span><small>Browse events <ExternalLink size={12} /></small></a>)}
         </div>
         <h3 className="toolkit-subheading">Live entry-level job feed</h3>
         {feedBusy && <p className="muted">Loading current job listings…</p>}
