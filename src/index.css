@@ -2709,6 +2709,26 @@ select option {
 .toolkit-answer { border: 1px solid var(--border-accent); border-radius: 12px; background: rgba(145,120,255,.08); padding: 17px; }
 .toolkit-answer b { display: flex; align-items: center; gap: 8px; color: var(--accent-secondary); font-size: 12px; letter-spacing: .7px; }
 .toolkit-answer p { white-space: pre-wrap; color: var(--ink); line-height: 1.75; font-size: 14px; margin: 12px 0 0; }
+.toolkit-markdown { margin-top: 12px; color: var(--ink); font-size: 14px; line-height: 1.75; }
+.toolkit-markdown > *:first-child { margin-top: 0; }
+.toolkit-markdown > *:last-child { margin-bottom: 0; }
+.toolkit-markdown p { white-space: normal; margin: 0 0 10px; color: var(--ink); line-height: 1.75; font-size: 14px; }
+.toolkit-markdown strong { color: var(--ink); font-weight: 700; }
+.toolkit-markdown ul, .toolkit-markdown ol { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 6px; }
+.toolkit-markdown ul { list-style: disc; }
+.toolkit-markdown ol { list-style: decimal; }
+.toolkit-markdown li { color: var(--ink); line-height: 1.65; }
+.toolkit-markdown li::marker { color: var(--accent-secondary); }
+.toolkit-markdown li > p { margin: 0; }
+.toolkit-markdown a { color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.toolkit-markdown a:hover { color: var(--accent-secondary); }
+.toolkit-markdown h1, .toolkit-markdown h2, .toolkit-markdown h3, .toolkit-markdown h4 { color: var(--ink); font-family: var(--font-display); font-weight: 700; margin: 16px 0 8px; line-height: 1.35; }
+.toolkit-markdown h1, .toolkit-markdown h2 { font-size: 16px; }
+.toolkit-markdown h3, .toolkit-markdown h4 { font-size: 14px; color: var(--accent-secondary); }
+.toolkit-markdown code { background: var(--bg-input); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 12.5px; color: var(--accent-secondary); }
+.toolkit-markdown pre { background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+.toolkit-markdown pre code { border: none; padding: 0; background: transparent; color: var(--ink); }
+.toolkit-markdown blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--accent-primary); background: rgba(145, 120, 255, 0.08); border-radius: 0 8px 8px 0; color: var(--muted); }
 .toolkit-citations { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
 .toolkit-citations-title { color: var(--accent-secondary); font-size: 10px; font-weight: 700; letter-spacing: 0.9px; }
 .toolkit-citation-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink); text-decoration: none; }

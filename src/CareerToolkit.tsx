@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Markdown from 'react-markdown';
 import {
   Activity, Bell, BookOpen, BriefcaseBusiness, CheckCircle2, Code2,
   Copy, ExternalLink, FileText, GraduationCap, MessageCircle, Send,
@@ -245,7 +246,20 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         {chatAnswer && (
           <div className="toolkit-answer">
             <b><Sparkles size={15} /> ELEVORA RESPONSE</b>
-            <p>{chatAnswer}</p>
+            <div className="toolkit-markdown">
+              <Markdown
+                skipHtml
+                components={{
+                  a: ({ node: _node, children, ...props }) => (
+                    <a {...props} target="_blank" rel="noopener noreferrer">
+                      {children}
+                    </a>
+                  ),
+                }}
+              >
+                {chatAnswer}
+              </Markdown>
+            </div>
             {chatSources.length > 0 && (
               <div className="toolkit-citations">
                 <div className="toolkit-citations-title">SOURCES CITED</div>
