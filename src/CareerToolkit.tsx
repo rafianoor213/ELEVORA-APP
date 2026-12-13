@@ -28,6 +28,16 @@ type SourceCitation = {
   url: string;
   excerpt?: string;
   similarity?: number;
+  origin?: 'knowledge_base' | 'web' | string;
+};
+
+const safeExternalUrl = (rawUrl: string): string => {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '#';
+  } catch {
+    return '#';
+  }
 };
 
 type DebugRetrieval = {
@@ -67,6 +77,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatAnswer, setChatAnswer] = useState('');
   const [chatSources, setChatSources] = useState<SourceCitation[]>([]);
+  const [chatOrigin, setChatOrigin] = useState<'knowledge_base' | 'web' | 'none' | ''>('');
   const [chatAbstained, setChatAbstained] = useState(false);
   const [chatDebug, setChatDebug] = useState<DebugRetrieval | null>(null);
   const [cvText, setCvText] = useState('');
@@ -149,6 +160,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
     } else {
       setChatAnswer('');
       setChatSources([]);
+      setChatOrigin('');
       setChatAbstained(false);
       setChatDebug(null);
     }
@@ -179,6 +191,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
       } else {
         setChatAnswer(result);
         setChatSources(Array.isArray(data.sources) ? data.sources : []);
+        setChatOrigin(typeof data.origin === 'string' ? data.origin : '');
         setChatAbstained(Boolean(data.abstained));
         setChatDebug(data.debug && typeof data.debug === 'object' ? data.debug : null);
       }
@@ -241,7 +254,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         <div className="toolkit-prompts">
           {['What should I learn next to become job-ready?', 'Review my portfolio plan.', 'How can I prepare for a technical internship interview?'].map(q => <button key={q} className="suggestion-chip" onClick={() => setChatPrompt(q)}>{q}</button>)}
         </div>
-        <textarea value={chatPrompt} onChange={e => setChatPrompt(e.target.value)} rows={4} placeholder="Ask about skills, projects, interviews, career paths..." />
+        <textarea value={chatPrompt} onChange={e => setChatPrompt(e.target.value)} maxLength={500} rows={4} placeholder="Ask about skills, projects, interviews, career paths..." />
         <button className="btn btn-primary" disabled={busy} onClick={() => askCoach('chat')}>{busy ? 'Thinking…' : 'Ask ELEVORA'} <Send size={15} /></button>
         {chatAnswer && (
           <div className="toolkit-answer">
@@ -263,17 +276,32 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
             {chatSources.length > 0 && (
               <div className="toolkit-citations">
                 <div className="toolkit-citations-title">SOURCES CITED</div>
-                {chatSources.map(item => (
-                  <a className="toolkit-citation-row" href={item.url} target="_blank" rel="noreferrer" key={item.id || item.url}>
-                    <div>
-                      <strong>{item.title}</strong>
-                      <span>{item.url}</span>
-                    </div>
-                    {typeof item.similarity === 'number' && (
-                      <small>{(item.similarity * 100).toFixed(1)}% match</small>
-                    )}
-                  </a>
-                ))}
+                {chatSources.map(item => {
+                  const isWeb = item.origin === 'web' || (!item.origin && chatOrigin === 'web');
+                  const originLabel = isWeb ? 'Web' : 'ELEVORA knowledge base';
+                  return (
+                    <a
+                      className="toolkit-citation-row"
+                      href={safeExternalUrl(item.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      key={item.id || item.url}
+                    >
+                      <div>
+                        <div className="toolkit-citation-head">
+                          <strong>{item.title}</strong>
+                          <span className={isWeb ? 'toolkit-origin-badge web' : 'toolkit-origin-badge kb'}>
+                            {originLabel}
+                          </span>
+                        </div>
+                        <span className="toolkit-citation-url">{item.url}</span>
+                      </div>
+                      {typeof item.similarity === 'number' && (
+                        <small>{(item.similarity * 100).toFixed(1)}% match</small>
+                      )}
+                    </a>
+                  );
+                })}
               </div>
             )}
             {chatAbstained && chatSources.length === 0 && (

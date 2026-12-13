@@ -2733,9 +2733,13 @@ select option {
 .toolkit-citations-title { color: var(--accent-secondary); font-size: 10px; font-weight: 700; letter-spacing: 0.9px; }
 .toolkit-citation-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink); text-decoration: none; }
 .toolkit-citation-row:hover { border-color: var(--border-accent); }
-.toolkit-citation-row div { display: grid; gap: 2px; min-width: 0; }
+.toolkit-citation-row > div { display: grid; gap: 3px; min-width: 0; }
+.toolkit-citation-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .toolkit-citation-row strong { font-size: 12px; color: var(--ink); }
-.toolkit-citation-row span { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolkit-origin-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.4px; border: 1px solid var(--border); }
+.toolkit-origin-badge.kb { color: var(--accent-secondary); background: rgba(145, 120, 255, 0.14); border-color: var(--border-accent); }
+.toolkit-origin-badge.web { color: var(--accent-cyan); background: rgba(66, 214, 232, 0.12); border-color: rgba(66, 214, 232, 0.35); }
+.toolkit-citation-url { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolkit-citation-row small { color: var(--accent-cyan); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .toolkit-debug { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px dashed var(--border-accent); background: var(--bg-input); display: grid; gap: 8px; }
 .toolkit-debug-chunk { padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border); }
