@@ -1,6 +1,6 @@
 import { handler as knowledgeHandler } from "./knowledge.mjs";
 
-const DEFAULT_GENERATION_MODEL = "gemini-2.5-flash";
+const DEFAULT_GENERATION_MODEL = "gemini-3.5-flash-lite";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -82,6 +82,9 @@ const callGemini = async (promptText, systemInstruction) => {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(`Model "${model}" was not found (404). Update GEMINI_MODEL (for example, gemini-3.5-flash-lite).`);
+    }
     throw new Error(`Gemini generation failed (${response.status}): ${data.error?.message || "provider error"}`);
   }
   const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();

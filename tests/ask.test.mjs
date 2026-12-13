@@ -45,6 +45,8 @@ test("ask handler retrieves sources, passes them into Gemini prompt, and returns
   const vector768 = Array.from({ length: 768 }, () => 0.02);
   let capturedGenerationBody = null;
 
+  let capturedUrl = "";
+
   globalThis.fetch = async (url, init) => {
     const target = String(url);
     if (target.includes(":embedContent")) {
@@ -66,6 +68,7 @@ test("ask handler retrieves sources, passes them into Gemini prompt, and returns
       );
     }
     if (target.includes(":generateContent")) {
+      capturedUrl = target;
       capturedGenerationBody = JSON.parse(String(init?.body || "{}"));
       return new Response(
         JSON.stringify({
@@ -91,7 +94,6 @@ test("ask handler retrieves sources, passes them into Gemini prompt, and returns
     await withEnv(
       {
         GEMINI_API_KEY: "test-gemini-placeholder",
-        GEMINI_MODEL: "gemini-2.5-flash",
         SUPABASE_URL: "https://example.supabase.co",
         SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
         ELEVORA_RAG_ADMIN_TOKEN: "test-admin-placeholder"
@@ -106,6 +108,8 @@ test("ask handler retrieves sources, passes them into Gemini prompt, and returns
         assert.equal(response.statusCode, 200);
         assert.equal(payload.grounded, true);
         assert.equal(payload.abstained, false);
+        assert.equal(payload.model, "gemini-3.5-flash-lite");
+        assert.ok(capturedUrl.includes("/models/gemini-3.5-flash-lite:generateContent"));
         assert.equal(payload.sources.length, 1);
         assert.equal(payload.sources[0].title, "Skill-gap scoring model");
         assert.ok(payload.answer.includes("70%"));
@@ -118,6 +122,63 @@ test("ask handler retrieves sources, passes them into Gemini prompt, and returns
         assert.ok(promptText.includes("Skill-gap scoring model"));
         assert.ok(promptText.includes("https://github.com/rafianoor213/ELEVORA-APP"));
         assert.ok(!promptText.includes("test-gemini-placeholder"));
+      }
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("ask handler returns clear GEMINI_MODEL message without secrets when Gemini returns 404", async () => {
+  const originalFetch = globalThis.fetch;
+  const vector768 = Array.from({ length: 768 }, () => 0.02);
+
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.includes(":embedContent")) {
+      return new Response(JSON.stringify({ embedding: { values: vector768 } }), { status: 200 });
+    }
+    if (target.includes("/rest/v1/rpc/match_elevora_knowledge")) {
+      return new Response(
+        JSON.stringify([
+          {
+            document_id: "career-skill-gap",
+            title: "Skill-gap scoring model",
+            source: "README.md",
+            url: "https://github.com/rafianoor213/ELEVORA-APP",
+            content: "Matched essential skills are weighted at 70 percent.",
+            similarity: 0.81
+          }
+        ]),
+        { status: 200 }
+      );
+    }
+    if (target.includes(":generateContent")) {
+      return new Response(JSON.stringify({ error: { message: "models/old-model not found" } }), { status: 404 });
+    }
+    throw new Error("Unexpected URL: " + target);
+  };
+
+  try {
+    await withEnv(
+      {
+        GEMINI_API_KEY: "test-gemini-placeholder",
+        GEMINI_MODEL: "old-model",
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
+        ELEVORA_RAG_ADMIN_TOKEN: "test-admin-placeholder"
+      },
+      async () => {
+        const response = await handler({
+          httpMethod: "POST",
+          body: JSON.stringify({ question: "How does ELEVORA score essential skills?" })
+        });
+        const payload = JSON.parse(response.body);
+        assert.equal(response.statusCode, 502);
+        assert.equal(payload.success, false);
+        assert.ok(payload.error.includes("GEMINI_MODEL"));
+        assert.ok(payload.error.includes("404"));
+        assert.ok(!payload.error.includes("test-gemini-placeholder"));
       }
     );
   } finally {

@@ -516,7 +516,7 @@ async function startServer() {
         formattedSources,
       ].join('\n');
 
-      const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+      const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
       const ai = new GoogleGenAI({ apiKey: cfg.gemini });
       const response = await ai.models.generateContent({
         model,
@@ -548,7 +548,15 @@ async function startServer() {
           : {}),
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Grounded answer failed';
+      let message = error instanceof Error ? error.message : 'Grounded answer failed';
+      for (const secret of [cfg.gemini, cfg.service, cfg.admin, cfg.url]) {
+        if (secret && message.includes(secret)) {
+          message = message.split(secret).join('[redacted]');
+        }
+      }
+      if (message.includes('404') || message.includes('NOT_FOUND')) {
+        message = 'Configured Gemini model was not found (404). Update GEMINI_MODEL (for example, gemini-3.5-flash-lite).';
+      }
       res.status(502).json({ success: false, error: message });
     }
   });
@@ -563,7 +571,7 @@ async function startServer() {
 
     const profile: ProfileInput = body.profile && typeof body.profile === 'object' ? body.profile : {};
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+    const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
 
     if (apiKey) {
       try {
