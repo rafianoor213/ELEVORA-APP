@@ -22,7 +22,12 @@ export const handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" }, body: "" };
   if (event.httpMethod !== "GET") return json({ error: "Method not allowed. Use GET." }, 405);
 
-  const path = (event.path || "").split("/elevora-api/")[1]?.replace(/\/$/, "") || "";
+  const requestPath = event.path || "";
+  const marker = "/elevora-api";
+  const markerAt = requestPath.indexOf(marker);
+  const path = (markerAt >= 0
+    ? requestPath.slice(markerAt + marker.length)
+    : requestPath.replace(/^\/api\/v1\/?/, "")).replace(/^\/+|\/+$/g, "");
   const generatedAt = new Date().toISOString();
 
   if (path === "" || path === "index") {
