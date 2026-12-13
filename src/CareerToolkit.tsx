@@ -39,11 +39,11 @@ const courseLinks = [
 ];
 
 const eventSources = [
-  { title: 'GDG Events', detail: 'Developer meetups, workshops and community seminars.', url: 'https://gdg.community.dev/' },
-  { title: 'Microsoft Reactor', detail: 'Live technical sessions, workshops and webinars.', url: 'https://developer.microsoft.com/en-us/reactor/' },
-  { title: 'AWS Events', detail: 'Cloud, AI and developer events from AWS.', url: 'https://aws.amazon.com/events/' },
-  { title: 'Google Developer Events', detail: 'Official Google developer events and learning sessions.', url: 'https://developers.google.com/events' },
-  { title: 'Devpost', detail: 'Hackathons and builder opportunities.', url: 'https://devpost.com/hackathons' },
+  { title: 'GDG Events', description: 'Developer meetups, workshops and community seminars.', url: 'https://gdg.community.dev/' },
+  { title: 'Microsoft Reactor', description: 'Live technical sessions, workshops and webinars.', url: 'https://developer.microsoft.com/en-us/reactor/' },
+  { title: 'AWS Events', description: 'Cloud, AI and developer events from AWS.', url: 'https://aws.amazon.com/events/' },
+  { title: 'Google Developer Events', description: 'Official Google developer events and learning sessions.', url: 'https://developers.google.com/events' },
+  { title: 'Devpost', description: 'Hackathons and builder opportunities.', url: 'https://devpost.com/hackathons' },
 ];
 
 export default function CareerToolkit({ profile }: ToolkitProps) {
@@ -233,7 +233,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         <p className="sample-note">Background push alerts while the app is closed require a push service, saved subscriptions and server-side scheduling. This version does not claim to provide those yet.</p>
         <h3 className="toolkit-subheading">Seminar & event calendars</h3>
         <div className="toolkit-resource-grid">
-          {(eventLinks.length ? eventLinks : eventSources).map(item => <a className="toolkit-resource" href={item.url} target="_blank" rel="noreferrer" key={item.title}><Bell size={18} /><b>{item.title}</b><span>{item.detail}</span><small>Browse events <ExternalLink size={12} /></small></a>)}
+          {(eventLinks.length ? eventLinks : eventSources).map(item => <a className="toolkit-resource" href={item.url} target="_blank" rel="noreferrer" key={item.title}><Bell size={18} /><b>{item.title}</b><span>{item.description}</span><small>Browse events <ExternalLink size={12} /></small></a>)}
         </div>
         <h3 className="toolkit-subheading">Live entry-level job feed</h3>
         {feedBusy && <p className="muted">Loading current job listings…</p>}
