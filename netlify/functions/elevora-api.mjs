@@ -41,7 +41,7 @@ export const handler = async (event) => {
         { method: "GET", path: "/api/v1/resources", description: "Free learning resources and recent developer articles." },
         { method: "GET", path: "/api/v1/jobs", description: "External job-board listings from Arbeitnow." },
         { method: "GET", path: "/api/v1/events", description: "Official seminar and event discovery directories." },
-        { method: "GET", path: "/api/v1/knowledge?q=...", description: "Keyword-ranked retrieval of approved ELEVORA knowledge with source excerpts." }
+        { method: "GET", path: "/api/v1/knowledge?q=...", description: "Semantic retrieval of approved ELEVORA knowledge using Gemini embeddings and Supabase pgvector." }
       ],
       data_policy: "Public discovery data only. No private user profiles, CVs or application data are exposed."
     });
@@ -97,5 +97,5 @@ export const handler = async (event) => {
     }
   }
 
-  return json({ error: "Endpoint not found", available: ["/api/v1", "/api/v1/resources", "/api/v1/jobs", "/api/v1/events"] }, 404);
+  return json({ error: "Endpoint not found", available: ["/api/v1", "/api/v1/resources", "/api/v1/jobs", "/api/v1/events", "/api/v1/knowledge"] }, 404);
 };
