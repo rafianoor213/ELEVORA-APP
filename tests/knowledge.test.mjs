@@ -1,6 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chunkKnowledge, handler } from "../netlify/functions/knowledge.mjs";
+import { chunkKnowledge, handler, knowledgeBase } from "../netlify/functions/knowledge.mjs";
+
+const ENV_NAMES = ["GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ELEVORA_RAG_ADMIN_TOKEN"];
+
+function withEnv(overrides, fn) {
+  const previous = Object.fromEntries(ENV_NAMES.map(name => [name, process.env[name]]));
+  for (const name of ENV_NAMES) {
+    if (overrides[name] === undefined) delete process.env[name];
+    else process.env[name] = overrides[name];
+  }
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      for (const name of ENV_NAMES) {
+        if (previous[name] === undefined) delete process.env[name];
+        else process.env[name] = previous[name];
+      }
+    });
+}
 
 test("approved knowledge is split into stable, source-labelled chunks", () => {
   const chunks = chunkKnowledge([
@@ -12,29 +30,140 @@ test("approved knowledge is split into stable, source-labelled chunks", () => {
   assert.equal(chunks[0].url, "https://example.com");
 });
 
-test("long source passages are split into bounded chunks", () => {
+test("empty or whitespace-only content produces no empty chunks", () => {
+  const chunks = chunkKnowledge([
+    { id: "empty", title: "Empty", content: "   \n\t  ", source: "test", url: "https://example.com" }
+  ]);
+  assert.equal(chunks.length, 0);
+});
+
+test("long source passages are split into bounded, overlapping chunks", () => {
   const chunks = chunkKnowledge([
     { id: "long", title: "Long source", content: "Sentence one. ".repeat(180), source: "test", url: "https://example.com" }
   ]);
   assert.ok(chunks.length > 1);
-  assert.ok(chunks.every(chunk => chunk.content.length <= 1000));
+  assert.ok(chunks.every(chunk => chunk.content.length > 0 && chunk.content.length <= 1000));
   assert.equal(new Set(chunks.map(chunk => chunk.document_id)).size, chunks.length);
+  const firstTail = chunks[0].content.slice(-40);
+  assert.ok(chunks[1].content.includes(firstTail), "adjacent chunks should overlap");
 });
 
 test("semantic endpoint reports missing configuration rather than pretending to search", async () => {
-  const names = ["GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ELEVORA_RAG_ADMIN_TOKEN"];
-  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
-  for (const name of names) delete process.env[name];
-  try {
+  await withEnv({}, async () => {
     const response = await handler({ httpMethod: "GET", rawQuery: "q=career+skills" });
     const payload = JSON.parse(response.body);
     assert.equal(response.statusCode, 503);
     assert.equal(payload.code, "RAG_SETUP_REQUIRED");
     assert.ok(payload.missing_environment_variables.includes("GEMINI_API_KEY"));
+    assert.ok(payload.message.includes("GEMINI_API_KEY"));
+  });
+});
+
+test("POST rejects invalid or missing admin bearer token with 401", async () => {
+  await withEnv({
+    GEMINI_API_KEY: "test-gemini-placeholder",
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
+    ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
+  }, async () => {
+    const noHeader = await handler({ httpMethod: "POST", headers: {}, body: JSON.stringify({ action: "ingest" }) });
+    assert.equal(noHeader.statusCode, 401);
+    const wrongHeader = await handler({ httpMethod: "POST", headers: { authorization: "Bearer wrong" }, body: JSON.stringify({ action: "ingest" }) });
+    assert.equal(wrongHeader.statusCode, 401);
+  });
+});
+
+test("POST dryRun returns counts without calling fetch for embeddings or DB writes", async () => {
+  const originalFetch = globalThis.fetch;
+  let fetchCalled = false;
+  globalThis.fetch = async () => {
+    fetchCalled = true;
+    throw new Error("fetch must not be called during dryRun");
+  };
+
+  try {
+    await withEnv({
+      GEMINI_API_KEY: "test-gemini-placeholder",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
+      ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
+    }, async () => {
+      const response = await handler({
+        httpMethod: "POST",
+        headers: { authorization: "Bearer expected-token" },
+        body: JSON.stringify({ action: "ingest", dryRun: true })
+      });
+      const payload = JSON.parse(response.body);
+      assert.equal(response.statusCode, 200);
+      assert.equal(fetchCalled, false);
+      assert.equal(payload.success, true);
+      assert.equal(payload.dryRun, true);
+      assert.equal(payload.documents, knowledgeBase.length);
+      assert.ok(payload.chunks >= payload.documents);
+      assert.equal(payload.inserted_or_updated, 0);
+      assert.equal(payload.failed, 0);
+      assert.deepEqual(payload.errors, []);
+
+      const paged = await handler({
+        httpMethod: "POST",
+        headers: { authorization: "Bearer expected-token" },
+        body: JSON.stringify({ action: "ingest", dryRun: true, offset: 1, limit: 2 })
+      });
+      const pagedPayload = JSON.parse(paged.body);
+      assert.equal(paged.statusCode, 200);
+      assert.equal(pagedPayload.offset, 1);
+      assert.equal(pagedPayload.chunks, 2);
+      assert.equal(pagedPayload.has_more, true);
+      assert.equal(pagedPayload.next_offset, 3);
+    });
   } finally {
-    for (const name of names) {
-      if (previous[name] === undefined) delete process.env[name];
-      else process.env[name] = previous[name];
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("POST ingest returns summary shape and continues when a chunk fails without leaking secrets", async () => {
+  const originalFetch = globalThis.fetch;
+  const vector768 = Array.from({ length: 768 }, () => 0.01);
+  let embedCalls = 0;
+
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.includes(":embedContent")) {
+      embedCalls += 1;
+      if (embedCalls === 2) {
+        return new Response(JSON.stringify({ error: { message: "rate limit test-gemini-placeholder" } }), { status: 429 });
+      }
+      return new Response(JSON.stringify({ embedding: { values: vector768 } }), { status: 200 });
     }
+    if (target.includes("/rest/v1/elevora_knowledge")) {
+      return new Response("", { status: 201 });
+    }
+    throw new Error("Unexpected URL: " + target);
+  };
+
+  try {
+    await withEnv({
+      GEMINI_API_KEY: "test-gemini-placeholder",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
+      ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
+    }, async () => {
+      const response = await handler({
+        httpMethod: "POST",
+        headers: { authorization: "Bearer expected-token" },
+        body: JSON.stringify({ action: "ingest", offset: 0, limit: 4 })
+      });
+      const payload = JSON.parse(response.body);
+      assert.equal(response.statusCode, 200);
+      assert.equal(payload.success, false);
+      assert.equal(payload.documents, 4);
+      assert.equal(payload.chunks, 4);
+      assert.equal(payload.inserted_or_updated, 3);
+      assert.equal(payload.failed, 1);
+      assert.equal(payload.errors.length, 1);
+      assert.ok(!payload.errors[0].includes("test-gemini-placeholder"), "errors must not leak secrets");
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

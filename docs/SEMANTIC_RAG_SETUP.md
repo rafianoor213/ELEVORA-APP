@@ -38,21 +38,41 @@ Never put these values in React/Vite `VITE_*` variables, source code, GitHub com
 
 ## First-time corpus ingestion
 
-After SQL is applied and the four Netlify variables are saved and deployed, run this from a trusted terminal. Replace the site URL and token locally; do not paste the token into a chat or commit it.
+After SQL is applied and the four Netlify variables are saved and deployed, run these from a trusted terminal with `ELEVORA_RAG_ADMIN_TOKEN` exported in your shell. Never paste the literal token into a chat or commit it.
+
+### 1. Dry run (counts only, no embeddings or DB writes)
 
 ```bash
-curl -X POST "https://YOUR_SITE.netlify.app/api/v1/knowledge" \
+curl -sS -X POST "https://elevoraapp.netlify.app/api/v1/knowledge" \
+  -H "Authorization: Bearer $ELEVORA_RAG_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"ingest","dryRun":true}'
+```
+
+### 2. Real ingest
+
+```bash
+curl -sS -X POST "https://elevoraapp.netlify.app/api/v1/knowledge" \
   -H "Authorization: Bearer $ELEVORA_RAG_ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"action":"ingest"}'
 ```
 
-A successful response reports the stored chunk count, model, and dimensions. Re-run ingestion after editing the approved knowledge corpus; upsert by stable document ID updates existing chunks.
+### 3. Paginated ingest (for larger corpora within the ~10s Netlify function limit)
+
+```bash
+curl -sS -X POST "https://elevoraapp.netlify.app/api/v1/knowledge" \
+  -H "Authorization: Bearer $ELEVORA_RAG_ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"ingest","offset":0,"limit":3}'
+```
+
+A successful response returns `{ documents, chunks, inserted_or_updated, failed, errors }` along with pagination metadata (`offset`, `limit`, `has_more`, `next_offset`), `model`, and `dimensions`. Re-running ingestion updates existing rows idempotently via `on_conflict=document_id` without creating duplicates.
 
 ## Query
 
 ```bash
-curl "https://YOUR_SITE.netlify.app/api/v1/knowledge?q=How%20does%20ELEVORA%20score%20essential%20skills"
+curl -sS "https://elevoraapp.netlify.app/api/v1/knowledge?q=How%20does%20ELEVORA%20score%20essential%20skills"
 ```
 
 ## Security and operational notes
