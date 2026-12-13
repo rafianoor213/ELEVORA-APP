@@ -76,8 +76,19 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
       })
       .then(data => {
         if (!active) return;
-        if (tab === 'courses') setResources(Array.isArray(data.items) ? data.items : []);
-        else setJobs(Array.isArray(data.items) ? data.items : []);
+        if (tab === 'courses') {
+          const items = Array.isArray(data.items) ? data.items : [];
+          setResources(items);
+          if (localStorage.getItem('elevora-notifications') === 'enabled' && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('ELEVORA learning update', { body: items[0]?.title || 'Your learning feed has refreshed.' });
+          }
+        } else {
+          const items = Array.isArray(data.items) ? data.items : [];
+          setJobs(items);
+          if (localStorage.getItem('elevora-notifications') === 'enabled' && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('ELEVORA opportunity update', { body: items[0]?.title || 'Your job feed has refreshed.' });
+          }
+        }
       })
       .catch(() => {
         if (active) setFeedError('Live discovery is temporarily unavailable. You can still use the verified free-learning and event directories below.');
