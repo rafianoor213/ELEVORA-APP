@@ -431,6 +431,128 @@ async function startServer() {
     }
   });
 
+  app.post('/api/v1/ask', async (req: Request, res: Response) => {
+    const body = (req.body || {}) as { question?: unknown; prompt?: unknown; profile?: ProfileInput; debug?: boolean };
+    const question = String(body.question ?? body.prompt ?? '').trim();
+    if (question.length < 2 || question.length > 2000) {
+      res.status(400).json({ success: false, error: 'Provide a question between 2 and 2000 characters.' });
+      return;
+    }
+
+    const debug = req.query.debug === '1' || body.debug === true;
+    const cfg = getRagEnv();
+    const missing = Object.entries({
+      GEMINI_API_KEY: cfg.gemini,
+      SUPABASE_URL: cfg.url,
+      SUPABASE_SERVICE_ROLE_KEY: cfg.service,
+      ELEVORA_RAG_ADMIN_TOKEN: cfg.admin,
+    })
+      .filter(([, value]) => !value)
+      .map(([key]) => key);
+
+    if (missing.length) {
+      res.status(503).json({
+        success: false,
+        code: 'RAG_SETUP_REQUIRED',
+        error: `Missing required server-side environment variable(s): ${missing.join(', ')}. Apply the Supabase migration and configure them.`,
+        missing_environment_variables: missing,
+      });
+      return;
+    }
+
+    try {
+      const vector = await embedKnowledge(question, 'RETRIEVAL_QUERY');
+      const rows = (await supabaseFetch('/rest/v1/rpc/match_elevora_knowledge', {
+        method: 'POST',
+        body: JSON.stringify({ query_embedding: vector, match_threshold: RAG_THRESHOLD, match_count: 5 }),
+      })) as Array<{ document_id: string; title: string; source: string; url: string; content: string; similarity: number }>;
+
+      const sources = (Array.isArray(rows) ? rows : []).map(row => ({
+        id: row.document_id,
+        title: row.title,
+        source: row.source,
+        url: row.url,
+        excerpt: row.content,
+        similarity: Number(row.similarity),
+      }));
+
+      if (sources.length === 0) {
+        res.json({
+          success: true,
+          grounded: false,
+          abstained: true,
+          answer:
+            "I don't have enough verified ELEVORA evidence to answer that question. Try asking about ELEVORA's Learn-to-Prove-to-Earn model, skill-gap scoring, project rubric, learning resources, job/event feeds, or privacy and deployment architecture.",
+          sources: [],
+          ...(debug ? { debug: { query: question, retrieved_count: 0, chunks: [] } } : {}),
+        });
+        return;
+      }
+
+      const formattedSources = sources
+        .map((s, idx) =>
+          [
+            `[Source ${idx + 1}]`,
+            `Title: ${s.title}`,
+            `Source Label: ${s.source}`,
+            `URL: ${s.url}`,
+            `Similarity: ${s.similarity.toFixed(3)}`,
+            `Excerpt: ${s.excerpt}`,
+          ].join('\n')
+        )
+        .join('\n\n');
+
+      const systemInstruction =
+        'You are ELEVORA\'s grounded career and platform assistant. Answer ONLY from the retrieved evidence passages provided in the user prompt. ' +
+        'Cite each source by its title and URL. If the retrieved evidence is insufficient or does not address the question, abstain clearly and state that the available evidence is insufficient. ' +
+        'Do not invent qualifications, features, metrics, or external claims.';
+
+      const promptText = [
+        'Instructions: Answer ONLY from the retrieved evidence below. Cite source titles and URLs. If the evidence is insufficient to answer the question, abstain and say the evidence is insufficient.',
+        '',
+        `User Question: ${question}`,
+        '',
+        'Retrieved Evidence:',
+        formattedSources,
+      ].join('\n');
+
+      const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+      const ai = new GoogleGenAI({ apiKey: cfg.gemini });
+      const response = await ai.models.generateContent({
+        model,
+        contents: promptText,
+        config: { systemInstruction },
+      });
+
+      const answer = (response.text || '').trim();
+      if (!answer) {
+        res.status(502).json({ success: false, error: 'Gemini returned an empty answer.' });
+        return;
+      }
+
+      res.json({
+        success: true,
+        grounded: true,
+        abstained: false,
+        model,
+        answer,
+        sources,
+        ...(debug
+          ? {
+              debug: {
+                query: question,
+                retrieved_count: sources.length,
+                chunks: sources.map(s => ({ id: s.id, title: s.title, similarity: s.similarity, excerpt: s.excerpt })),
+              },
+            }
+          : {}),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Grounded answer failed';
+      res.status(502).json({ success: false, error: message });
+    }
+  });
+
   app.post('/api/ai', async (req: Request, res: Response) => {
     const body = (req.body || {}) as { prompt?: unknown; profile?: ProfileInput };
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';

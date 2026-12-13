@@ -2709,6 +2709,19 @@ select option {
 .toolkit-answer { border: 1px solid var(--border-accent); border-radius: 12px; background: rgba(145,120,255,.08); padding: 17px; }
 .toolkit-answer b { display: flex; align-items: center; gap: 8px; color: var(--accent-secondary); font-size: 12px; letter-spacing: .7px; }
 .toolkit-answer p { white-space: pre-wrap; color: var(--ink); line-height: 1.75; font-size: 14px; margin: 12px 0 0; }
+.toolkit-citations { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+.toolkit-citations-title { color: var(--accent-secondary); font-size: 10px; font-weight: 700; letter-spacing: 0.9px; }
+.toolkit-citation-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--ink); text-decoration: none; }
+.toolkit-citation-row:hover { border-color: var(--border-accent); }
+.toolkit-citation-row div { display: grid; gap: 2px; min-width: 0; }
+.toolkit-citation-row strong { font-size: 12px; color: var(--ink); }
+.toolkit-citation-row span { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolkit-citation-row small { color: var(--accent-cyan); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.toolkit-debug { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px dashed var(--border-accent); background: var(--bg-input); display: grid; gap: 8px; }
+.toolkit-debug-chunk { padding: 8px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border); }
+.toolkit-debug-chunk div { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--accent-cyan); }
+.toolkit-debug-chunk code { color: var(--accent-secondary); }
+.toolkit-debug-chunk p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .toolkit-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .8px; }
 .toolkit-resource-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .toolkit-resource { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--ink); text-decoration: none; transition: border-color .2s, transform .2s; }

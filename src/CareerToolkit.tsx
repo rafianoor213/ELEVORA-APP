@@ -20,6 +20,21 @@ type FeedItem = {
   tags?: string[];
 };
 
+type SourceCitation = {
+  id: string;
+  title: string;
+  source?: string;
+  url: string;
+  excerpt?: string;
+  similarity?: number;
+};
+
+type DebugRetrieval = {
+  query?: string;
+  retrieved_count?: number;
+  chunks?: SourceCitation[];
+};
+
 const tabs = [
   { id: 'chat', label: 'AI Coach', icon: MessageCircle },
   { id: 'cv', label: 'CV Match', icon: FileText },
@@ -50,6 +65,9 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
   const [tab, setTab] = useState('chat');
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatAnswer, setChatAnswer] = useState('');
+  const [chatSources, setChatSources] = useState<SourceCitation[]>([]);
+  const [chatAbstained, setChatAbstained] = useState(false);
+  const [chatDebug, setChatDebug] = useState<DebugRetrieval | null>(null);
   const [cvText, setCvText] = useState('');
   const [jobText, setJobText] = useState('');
   const [cvAnswer, setCvAnswer] = useState('');
@@ -62,6 +80,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
   const [notice, setNotice] = useState('');
   const [notifications, setNotifications] = useState(() => localStorage.getItem('elevora-notifications') === 'enabled');
   const [copied, setCopied] = useState('');
+  const debugMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
 
   useEffect(() => {
     if (tab !== 'courses' && tab !== 'events') return;
@@ -124,24 +143,44 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
       return;
     }
     setBusy(true);
-    if (kind === 'cv') setCvAnswer('');
-    else setChatAnswer('');
+    if (kind === 'cv') {
+      setCvAnswer('');
+    } else {
+      setChatAnswer('');
+      setChatSources([]);
+      setChatAbstained(false);
+      setChatDebug(null);
+    }
     try {
-      const response = await fetch('/api/ai', {
+      const endpoint = kind === 'chat' ? (debugMode ? '/api/v1/ask?debug=1' : '/api/v1/ask') : '/api/ai';
+      const payload = kind === 'chat'
+        ? {
+            question: chatPrompt.trim(),
+            profile: { name: profile.name, targetRole: profile.targetRole },
+            debug: debugMode
+          }
+        : {
+            mode: 'advisor',
+            prompt,
+            profile: { ...profile, name: profile.name, targetRole: profile.targetRole }
+          };
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'advisor',
-          prompt,
-          profile: { ...profile, name: profile.name, targetRole: profile.targetRole }
-        })
+        body: JSON.stringify(payload)
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'The AI service could not complete this request.');
+      if (!response.ok) throw new Error(data.error || data.message || 'The AI service could not complete this request.');
       const answer = data.answer || data.response || data.message || data.result;
       const result = typeof answer === 'string' ? answer : JSON.stringify(data, null, 2);
-      if (kind === 'cv') setCvAnswer(result);
-      else setChatAnswer(result);
+      if (kind === 'cv') {
+        setCvAnswer(result);
+      } else {
+        setChatAnswer(result);
+        setChatSources(Array.isArray(data.sources) ? data.sources : []);
+        setChatAbstained(Boolean(data.abstained));
+        setChatDebug(data.debug && typeof data.debug === 'object' ? data.debug : null);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'AI service unavailable. Please try again.';
       if (kind === 'cv') setCvAnswer(message);
@@ -203,7 +242,45 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         </div>
         <textarea value={chatPrompt} onChange={e => setChatPrompt(e.target.value)} rows={4} placeholder="Ask about skills, projects, interviews, career paths..." />
         <button className="btn btn-primary" disabled={busy} onClick={() => askCoach('chat')}>{busy ? 'Thinking…' : 'Ask ELEVORA'} <Send size={15} /></button>
-        {chatAnswer && <div className="toolkit-answer"><b><Sparkles size={15} /> ELEVORA RESPONSE</b><p>{chatAnswer}</p></div>}
+        {chatAnswer && (
+          <div className="toolkit-answer">
+            <b><Sparkles size={15} /> ELEVORA RESPONSE</b>
+            <p>{chatAnswer}</p>
+            {chatSources.length > 0 && (
+              <div className="toolkit-citations">
+                <div className="toolkit-citations-title">SOURCES CITED</div>
+                {chatSources.map(item => (
+                  <a className="toolkit-citation-row" href={item.url} target="_blank" rel="noreferrer" key={item.id || item.url}>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <span>{item.url}</span>
+                    </div>
+                    {typeof item.similarity === 'number' && (
+                      <small>{(item.similarity * 100).toFixed(1)}% match</small>
+                    )}
+                  </a>
+                ))}
+              </div>
+            )}
+            {chatAbstained && chatSources.length === 0 && (
+              <p className="sample-note">No matching verified ELEVORA sources were retrieved for this question.</p>
+            )}
+            {debugMode && chatDebug && (
+              <div className="toolkit-debug">
+                <div className="toolkit-citations-title">DEBUG RETRIEVAL ({chatDebug.retrieved_count ?? 0} CHUNKS)</div>
+                {(chatDebug.chunks || []).map(chunk => (
+                  <div className="toolkit-debug-chunk" key={chunk.id}>
+                    <div>
+                      <code>{chunk.id}</code>
+                      <span>{typeof chunk.similarity === 'number' ? chunk.similarity.toFixed(4) : 'n/a'}</span>
+                    </div>
+                    <p>{chunk.excerpt}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>}
 
       {tab === 'cv' && <section className="panel toolkit-panel">
@@ -281,6 +358,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/jobs</b><small>External entry-level job listings</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/jobs', 'jobs')}><Copy size={15} /></button></div>
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/events</b><small>Official seminar and event discovery directories</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/events', 'events')}><Copy size={15} /></button></div>
         <div className="api-endpoint"><div><span>GET</span><b>/api/v1/knowledge?q=...</b><small>Gemini semantic search with Supabase pgvector; returns source excerpts and similarity</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/knowledge?q=skill%20readiness', 'knowledge')}><Copy size={15} /></button></div>
+        <div className="api-endpoint"><div><span>POST</span><b>/api/v1/ask</b><small>Grounded Q&amp;A: retrieves evidence from knowledge base, then generates cited answer</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/ask', 'ask')}><Copy size={15} /></button></div>
         <div className="api-endpoint"><div><span>POST</span><b>/api/v1/knowledge</b><small>Admin-only corpus ingestion; requires Authorization: Bearer token</small></div><button className="icon-btn" onClick={() => copyText('/api/v1/knowledge', 'ingest')}><Copy size={15} /></button></div>
         <h3 className="toolkit-subheading">Example request</h3>
         <pre className="api-code">fetch('/api/v1/knowledge?q=skill%20readiness')\n  .then(response =&gt; response.json())\n  .then(data =&gt; console.log(data.sources));</pre>
