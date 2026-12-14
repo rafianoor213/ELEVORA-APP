@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import CareerToolkit from './CareerToolkit';
+import CareerSectors from './CareerSectors';
 
 import {
   Activity,
@@ -18,6 +19,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   Menu,
+  Network,
   Rocket,
   Send,
   Settings,
@@ -142,6 +144,7 @@ const nav = [
       { id: 'Overview', icon: LayoutDashboard },
       { id: 'Career Advisor', icon: Compass },
       { id: 'Job Market', icon: BriefcaseBusiness },
+      { id: 'Career Sectors', icon: Network },
       { id: 'Skill Gap', icon: Activity },
     ],
   },
@@ -364,6 +367,7 @@ function App() {
     Overview: 'Your career overview',
     'Career Advisor': 'AI Career Advisor',
     'Job Market': 'Job Market Analyzer',
+    'Career Sectors': 'Explore career sectors',
     'Skill Gap': 'Skill-Gap Analysis',
     'Learning Roadmap': 'Your learning roadmap',
     Projects: 'Practical projects',
@@ -430,9 +434,36 @@ function App() {
                   setDraft({ ...draft, targetRole: e.target.value })
                 }
               >
-                <option>Frontend Developer</option>
-                <option>UI/UX Designer</option>
-                <option>Backend Developer</option>
+                {[
+                  'Frontend Developer',
+                  'Backend Developer',
+                  'Full-stack Developer',
+                  'Mobile App Developer',
+                  'AI Engineer',
+                  'Machine Learning Engineer',
+                  'Data Analyst',
+                  'Data Scientist',
+                  'Cybersecurity Analyst',
+                  'Cloud Engineer',
+                  'DevOps Engineer',
+                  'Product Manager',
+                  'Business Analyst',
+                  'Digital Marketer',
+                  'Accountant',
+                  'Financial Analyst',
+                  'Civil Engineer',
+                  'Electrical Engineer',
+                  'Mechanical Engineer',
+                  'Robotics Engineer',
+                  'UI Designer',
+                  'UX Designer',
+                  'Product Designer',
+                  'Nurse',
+                  'Public Health Associate',
+                  'Research Assistant',
+                  'Teacher',
+                  'Instructional Designer',
+                ].map(role => <option key={role}>{role}</option>)}
               </select>
             </label>
           </div>
@@ -1470,6 +1501,7 @@ function App() {
               </div>
             </>
           )}
+          {page === 'Career Sectors' && <CareerSectors targetRole={profile.targetRole} onSelectRole={role => { setProfile(current => ({ ...current, targetRole: role })); notify('Your career goal is now ' + role + '.'); }} />}
           {page === 'Career Toolkit' && <CareerToolkit profile={profile} />}
           <footer className="page-footer">
             <span className="footer-copy">
