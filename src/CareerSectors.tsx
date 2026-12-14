@@ -18,10 +18,10 @@ const sectors = [
     icon: Cpu,
     color: 'violet',
     subSectors: [
-      { name: 'Software Engineering', roles: ['Frontend Developer', 'Backend Developer', 'Full-stack Developer', 'Mobile App Developer', 'QA Engineer'] },
-      { name: 'AI & Data', roles: ['AI Engineer', 'Machine Learning Engineer', 'Data Analyst', 'Data Scientist', 'Data Engineer'] },
+      { name: 'Software Engineering', roles: ['Frontend Developer', 'Backend Developer', 'Full-stack Developer', 'Mobile App Developer', 'Software Engineer', 'Computer Engineer (Firmware)', 'Application Developer', 'Game Developer', 'Web Programmer', 'QA Engineer'] },
+      { name: 'AI & Data', roles: ['AI Engineer', 'Machine Learning Engineer', 'Data Analyst', 'Data Scientist', 'Data Engineer', 'Database Administrator', 'Bioinformatics Analyst'] },
       { name: 'Cybersecurity', roles: ['Security Analyst', 'Penetration Tester', 'Security Engineer'] },
-      { name: 'Cloud & DevOps', roles: ['Cloud Engineer', 'DevOps Engineer', 'Site Reliability Engineer'] },
+      { name: 'Cloud, Network & Systems', roles: ['Cloud Engineer', 'DevOps Engineer', 'Site Reliability Engineer', 'Network Engineer', 'System Administrator', 'Transmission Engineer', 'IP Telephony Engineer'] },
       { name: 'Product & IT', roles: ['Product Manager', 'Business Analyst', 'IT Support Specialist'] }
     ]
   },
@@ -32,9 +32,9 @@ const sectors = [
     icon: TrendingUp,
     color: 'cyan',
     subSectors: [
-      { name: 'Banking & Fintech', roles: ['Banking Officer', 'Fintech Analyst', 'Risk Analyst'] },
+      { name: 'Banking & Fintech', roles: ['Banking Officer', 'Fintech Analyst', 'Risk Analyst', 'Credit Analyst', 'Investment Analyst', 'Actuary'] },
       { name: 'Accounting & Audit', roles: ['Accountant', 'Auditor', 'Tax Associate'] },
-      { name: 'Business Analytics', roles: ['Business Analyst', 'Operations Analyst', 'Strategy Associate'] },
+      { name: 'Business Analytics & Economics', roles: ['Business Analyst', 'Operations Analyst', 'Strategy Associate', 'Economist', 'Quantitative Analyst', 'Financial Planner', 'Supply Chain Analyst'] },
       { name: 'Marketing & Sales', roles: ['Digital Marketer', 'Growth Associate', 'Sales Executive'] },
       { name: 'People & Operations', roles: ['HR Associate', 'Recruiter', 'Operations Coordinator'] }
     ]
@@ -47,7 +47,7 @@ const sectors = [
     color: 'blue',
     subSectors: [
       { name: 'Civil & Construction', roles: ['Civil Engineer', 'Structural Engineer', 'Site Engineer'] },
-      { name: 'Electrical & Electronics', roles: ['Electrical Engineer', 'Electronics Engineer', 'Embedded Systems Engineer'] },
+      { name: 'Electrical & Electronics', roles: ['Electrical Engineer', 'Electronics Engineer', 'Embedded Systems Engineer', 'Power Systems Engineer', 'Telecommunications Engineer', 'RF Engineer', 'VLSI Engineer'] },
       { name: 'Mechanical & Industrial', roles: ['Mechanical Engineer', 'Industrial Engineer', 'Quality Engineer'] },
       { name: 'Robotics & Automation', roles: ['Robotics Engineer', 'Automation Engineer', 'Control Systems Engineer'] },
       { name: 'Energy & Sustainability', roles: ['Energy Analyst', 'Renewable Energy Engineer', 'Sustainability Associate'] }
@@ -73,9 +73,9 @@ const sectors = [
     icon: HeartPulse,
     color: 'green',
     subSectors: [
-      { name: 'Clinical & Allied Health', roles: ['Nurse', 'Medical Laboratory Technologist', 'Physiotherapist'] },
+      { name: 'Clinical & Allied Health', roles: ['Nurse', 'Medical Laboratory Technologist', 'Physiotherapist', 'Clinical Research Associate', 'Biomedical Scientist'] },
       { name: 'Public Health', roles: ['Public Health Associate', 'Health Program Officer', 'Epidemiology Assistant'] },
-      { name: 'Biomedical & Biotechnology', roles: ['Biotechnologist', 'Biomedical Research Assistant', 'Lab Analyst'] },
+      { name: 'Biomedical & Biotechnology', roles: ['Biotechnologist', 'Biomedical Research Assistant', 'Lab Analyst', 'Microbiologist', 'Biochemist', 'Pharmaceutical Scientist', 'Pharmacovigilance Specialist'] },
       { name: 'Health Informatics', roles: ['Health Data Analyst', 'Clinical Informatics Associate'] }
     ]
   },

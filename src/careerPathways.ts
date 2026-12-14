@@ -235,5 +235,33 @@ export function isSkillCovered(profileSkills: string[], requiredSkill: string): 
   const normalized = profileSkills.map(skill => skill.trim().toLowerCase());
   if (normalized.includes(requiredSkill.toLowerCase())) return true;
   const aliases = skillAliases[requiredSkill] || [];
-  return aliases.some(alias => normalized.some(skill => skill === alias || skill.split(/[^a-z0-9+#/]+/).includes(alias) || (alias.length >= 4 && skill.includes(alias))));
+  return aliases.some(alias => normalized.some(skill => skill.includes(alias)));
+}
+
+const skillAliases: Record<string, string[]> = {
+  'Programming fundamentals': ['programming', 'javascript', 'typescript', 'python', 'java', 'c', 'c++'],
+  'Web or app development': ['html', 'css', 'javascript', 'react', 'frontend', 'backend', 'mobile app'],
+  'Git & collaborative development': ['git', 'github', 'version control'],
+  'Databases & SQL': ['sql', 'mysql', 'postgresql', 'database', 'oracle'],
+  'Data cleaning & visualization': ['excel', 'power bi', 'tableau', 'pandas', 'visualization'],
+  'Python programming': ['python'],
+  'Networking & TCP/IP': ['networking', 'tcp/ip', 'ccna', 'routing', 'switching'],
+  'Circuit theory & electronics': ['electronics', 'circuit', 'semiconductor', 'resistor', 'capacitor'],
+  'Electrical machines & power systems': ['motor', 'transformer', 'generator', 'power systems', 'electrical machines'],
+  'Signals, communication & RF': ['signals', 'antenna', 'rf', 'optical fiber', 'telecommunications'],
+  'Engineering mathematics & physics': ['mathematics', 'physics', 'calculus'],
+  'Design principles & visual hierarchy': ['design', 'typography', 'color theory', 'visual design'],
+  'Research & information literacy': ['research', 'literature review', 'academic writing'],
+  'Excel & spreadsheet modelling': ['excel', 'spreadsheet', 'financial modelling'],
+};
+
+export function isSkillCovered(profileSkills: string[], requiredSkill: string): boolean {
+  const normalized = profileSkills.map(skill => skill.trim().toLowerCase());
+  if (normalized.includes(requiredSkill.toLowerCase())) return true;
+  const aliases = skillAliases[requiredSkill] || [];
+  return aliases.some(alias => normalized.some(skill =>
+    skill === alias ||
+    skill.split(/[^a-z0-9+#/]+/).includes(alias) ||
+    (alias.length >= 4 && skill.includes(alias))
+  ));
 }
