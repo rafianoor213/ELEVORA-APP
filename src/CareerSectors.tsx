@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import './CareerSectors.css';
 import {
   ArrowRight, BriefcaseBusiness, Check, ChevronDown, Compass, Cpu,
   GraduationCap, HeartPulse, Palette, Search, TrendingUp, Wrench
@@ -96,7 +97,6 @@ export default function CareerSectors({ targetRole, onSelectRole }: SectorProps)
   const [query, setQuery] = useState('');
   const [activeSector, setActiveSector] = useState('technology');
   const [activeSubSector, setActiveSubSector] = useState('Software Engineering');
-  const [showAll, setShowAll] = useState(false);
 
   const filteredSectors = useMemo(() => {
     const normalized = query.trim().toLowerCase();
