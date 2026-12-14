@@ -16,6 +16,11 @@ export default function FloatingCareerChat({ profile }: Props) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, busy, open]);
 
+  useEffect(() => {
+    document.body.classList.toggle('elevora-chat-open', open);
+    return () => document.body.classList.remove('elevora-chat-open');
+  }, [open]);
+
   const send = async () => {
     const question = draft.trim();
     if (!question || busy) return;
