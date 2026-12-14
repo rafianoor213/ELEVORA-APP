@@ -1,5 +1,5 @@
 /* Generated using AppDeploy UI skill */
-.elevora-float-chat { position: fixed; right: 24px; left: auto; bottom: 24px; z-index: 120; font-family: var(--font-sans); }
+.elevora-float-chat { position: fixed; right: 24px; left: auto; bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 68px)); z-index: 9999; font-family: var(--font-sans); }
 .elevora-chat-launcher {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 54px; padding: 0 19px; border: 1px solid rgba(179,156,255,.48); border-radius: 999px;
@@ -44,11 +44,11 @@
 .elevora-chat-compose button:disabled { opacity:.4; cursor:not-allowed; }
 .elevora-chat-foot { padding:0 14px 11px; color:#7585a2; background:rgba(7,13,26,.45); font-size:9px; text-align:center; }
 @media(max-width:760px) {
-  .elevora-float-chat { right:16px; left:auto; bottom:16px; }
+  .elevora-float-chat { right:16px; left:auto; bottom:max(76px, calc(env(safe-area-inset-bottom, 0px) + 68px)); z-index:9999; }
   .elevora-chat-panel { width:min(390px,calc(100vw - 32px)); }
 }
 @media(max-width:560px) {
-  .elevora-float-chat { left:16px; bottom:16px; }
+  .elevora-float-chat { right:16px; left:auto; bottom:max(76px, calc(env(safe-area-inset-bottom, 0px) + 68px)); z-index:9999; }
   .elevora-chat-panel { width:calc(100vw - 32px); height:min(68dvh,560px); margin-bottom:10px; }
   .elevora-chat-launcher { min-height:50px; padding:0 16px; }
 }
