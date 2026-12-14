@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, X, Send, Sparkles, ExternalLink, Minimize2 } from 'lucide-react';
+import './FloatingCareerChat.css';
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string; sources?: Array<{ title?: string; url?: string; origin?: string }> };
 type Props = { profile: { name: string; targetRole: string; skills: string[]; education: string } };
