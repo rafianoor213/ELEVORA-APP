@@ -1,5 +1,5 @@
 /* Generated using AppDeploy UI skill */
-.elevora-float-chat { position: fixed; left: calc(var(--sidebar-width, 260px) + 24px); bottom: 24px; z-index: 120; font-family: var(--font-sans); }
+.elevora-float-chat { position: fixed; right: 24px; left: auto; bottom: 24px; z-index: 120; font-family: var(--font-sans); }
 .elevora-chat-launcher {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 54px; padding: 0 19px; border: 1px solid rgba(179,156,255,.48); border-radius: 999px;
@@ -12,7 +12,7 @@
 .elevora-chat-launcher i { position:absolute; top:3px; right:4px; width:10px; height:10px; border:2px solid #493a9e; border-radius:50%; background:#53e0b0; }
 .elevora-chat-launcher.is-open { width:50px; min-height:50px; padding:0; }
 .elevora-chat-panel {
-  display:flex; flex-direction:column; width:min(390px,calc(100vw - var(--sidebar-width, 260px) - 40px)); height:min(570px,calc(100dvh - 112px));
+  display:flex; flex-direction:column; width:min(390px,calc(100vw - 40px)); height:min(570px,calc(100dvh - 112px));
   margin-bottom:14px; overflow:hidden; border:1px solid rgba(145,120,255,.34); border-radius:20px;
   background:linear-gradient(160deg,#17243d 0%,#101a30 70%,#102b3a 100%);
   box-shadow:0 22px 70px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.06);
@@ -44,11 +44,25 @@
 .elevora-chat-compose button:disabled { opacity:.4; cursor:not-allowed; }
 .elevora-chat-foot { padding:0 14px 11px; color:#7585a2; background:rgba(7,13,26,.45); font-size:9px; text-align:center; }
 @media(max-width:760px) {
-  .elevora-float-chat { left:16px; bottom:16px; }
+  .elevora-float-chat { right:16px; left:auto; bottom:16px; }
   .elevora-chat-panel { width:min(390px,calc(100vw - 32px)); }
 }
 @media(max-width:560px) {
   .elevora-float-chat { left:16px; bottom:16px; }
   .elevora-chat-panel { width:calc(100vw - 32px); height:min(68dvh,560px); margin-bottom:10px; }
   .elevora-chat-launcher { min-height:50px; padding:0 16px; }
+}
+
+
+/* Keep page content in its own column while the assistant is open. */
+@media (min-width: 1100px) {
+  body.elevora-chat-open .main-area {
+    margin-right: 430px;
+    transition: margin-right .22s ease;
+  }
+}
+@media (max-width: 1099px) {
+  .elevora-chat-panel {
+    max-height: min(570px, calc(100dvh - 100px));
+  }
 }
