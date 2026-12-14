@@ -103,9 +103,9 @@ export default function CareerSectors({ targetRole, onSelectRole }: SectorProps)
     if (!normalized) return sectors;
     return sectors.map(sector => ({
       ...sector,
-      subSectors: sector.subSectors.filter(sub =>
-        [sub.name, ...sub.roles].some(value => value.toLowerCase().includes(normalized))
-      )
+      subSectors: sector.name.toLowerCase().includes(normalized) || sector.description.toLowerCase().includes(normalized)
+        ? sector.subSectors
+        : sector.subSectors.filter(sub => [sub.name, ...sub.roles].some(value => value.toLowerCase().includes(normalized)))
     })).filter(sector =>
       sector.name.toLowerCase().includes(normalized) ||
       sector.description.toLowerCase().includes(normalized) ||
@@ -186,7 +186,7 @@ export default function CareerSectors({ targetRole, onSelectRole }: SectorProps)
                 </div>
               </div>
             )}
-            <div className="sectors-tip"><SparklesIcon /> Your selected career goal updates your profile and helps ELEVORA tailor future guidance.</div>
+            <div className="sectors-tip"><SparklesIcon /> Choosing a role updates your profile goal. Detailed roadmap and skill-gap coverage is currently strongest for the Frontend Developer MVP pathway.</div>
           </section>
         )}
       </div>
