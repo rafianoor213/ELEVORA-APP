@@ -68,7 +68,7 @@
   .elevora-float-chat {
     right: 16px;
     left: auto;
-    bottom: 16px;
+    bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 68px));
   }
   .content-wrap {
     padding-bottom: 150px;
@@ -78,7 +78,7 @@
   .elevora-float-chat {
     right: 16px;
     left: auto;
-    bottom: 16px;
+    bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 68px));
   }
   .elevora-chat-panel {
     width: min(390px, calc(100vw - 32px));
