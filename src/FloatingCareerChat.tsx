@@ -61,7 +61,7 @@ export default function FloatingCareerChat({ profile }: Props) {
         <footer className="elevora-chat-foot">AI guidance can be imperfect. Verify important career and course details.</footer>
       </section>}
       <button className={open ? "elevora-chat-launcher is-open" : "elevora-chat-launcher"} type="button" onClick={() => setOpen(value => !value)} aria-label={open ? "Close ELEVORA chat" : "Chat with ELEVORA"} aria-expanded={open}>
-        {open ? <X size={23}/> : <><Bot size={22}/><span>Ask ELEVORA</span><i/></>}
+        {open ? <X size={23}/> : <><Bot size={22} aria-hidden="true"/><span>Ask ELEVORA</span><i aria-hidden="true"/></>}
       </button>
     </div>
   );
