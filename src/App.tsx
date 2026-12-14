@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import CareerToolkit from './CareerToolkit';
+import FloatingCareerChat from './FloatingCareerChat';
 import CareerSectors from './CareerSectors';
 import { getCareerPathway, isSkillCovered } from './careerPathways';
 
@@ -175,6 +176,16 @@ function readSaved<T>(
 }
 function App() {
   const [page, setPage] = useState('Overview');
+  useEffect(() => {
+    const initialState = { elevoraPage: 'Overview' };
+    if (!window.history.state?.elevoraPage) window.history.replaceState(initialState, '', window.location.href);
+    const handlePopState = (event: PopStateEvent) => {
+      const destination = event.state?.elevoraPage;
+      if (typeof destination === 'string') setPage(destination);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [profile, setProfile] = useState<Profile>(() =>
     readSaved('elevora-profile', initialProfile, isProfile)
   );
@@ -313,6 +324,7 @@ function App() {
         100
     );
   const go = (id: string) => {
+    if (id !== page) window.history.pushState({ elevoraPage: id }, '', window.location.href);
     setPage(id);
     setMobileOpen(false);
     setAnswer('');
@@ -1483,6 +1495,7 @@ function App() {
           </footer>
         </div>
       </main>
+      <FloatingCareerChat profile={profile} />
       {teamModal && (
         <div
           className="modal-backdrop"
