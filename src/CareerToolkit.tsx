@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import { getCareerPathway } from './careerPathways';
+import CareerPathwayHub from './CareerPathwayHub';
 import {
   Activity, Bell, BookOpen, BriefcaseBusiness, CheckCircle2, Code2,
   Copy, ExternalLink, FileText, GraduationCap, MessageCircle, Send,
@@ -48,6 +49,7 @@ type DebugRetrieval = {
 };
 
 const tabs = [
+  { id: 'pathway', label: 'Career Pathway', icon: BriefcaseBusiness },
   { id: 'chat', label: 'AI Coach', icon: MessageCircle },
   { id: 'cv', label: 'CV Match', icon: FileText },
   { id: 'courses', label: 'Free Courses', icon: GraduationCap },
@@ -249,6 +251,8 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
           </button>
         ))}
       </div>
+
+      {tab === 'pathway' && <CareerPathwayHub targetRole={profile.targetRole} skills={profile.skills} />}
 
       {tab === 'chat' && <section className="panel toolkit-panel">
         <div className="eyebrow">YOUR PERSONAL AI CAREER COACH</div>
