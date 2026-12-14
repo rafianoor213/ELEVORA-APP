@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
+import { getCareerPathway } from './careerPathways';
 import {
   Activity, Bell, BookOpen, BriefcaseBusiness, CheckCircle2, Code2,
   Copy, ExternalLink, FileText, GraduationCap, MessageCircle, Send,
@@ -73,6 +74,7 @@ const eventSources = [
 ];
 
 export default function CareerToolkit({ profile }: ToolkitProps) {
+  const careerPathway = getCareerPathway(profile.targetRole);
   const [tab, setTab] = useState('chat');
   const [chatPrompt, setChatPrompt] = useState('');
   const [chatAnswer, setChatAnswer] = useState('');
@@ -145,6 +147,7 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
     const prompt = kind === 'chat' ? chatPrompt.trim() : [
       'Act as a constructive career coach. Compare the candidate CV against the target role and job description.',
       'Return: overall match estimate with clear caveat (not an ATS guarantee), strengths, missing keywords/skills, experience gaps, specific bullet rewrites, formatting/readability issues, and a prioritized action plan.',
+      'CAREER PATHWAY: ' + careerPathway.family + '\\nCORE SKILLS TO CHECK: ' + careerPathway.skills.join(', ') + '\\nLEARNING SEQUENCE: ' + careerPathway.lessons.map(item => item.skill).join(' → '),
       'Do not invent experience, qualifications, metrics, or achievements. Suggest placeholders where evidence is missing.',
       'TARGET ROLE: ' + profile.targetRole,
       'CANDIDATE CV:\n' + cvText,
@@ -169,13 +172,13 @@ export default function CareerToolkit({ profile }: ToolkitProps) {
       const payload = kind === 'chat'
         ? {
             question: chatPrompt.trim(),
-            profile: { name: profile.name, targetRole: profile.targetRole },
+            profile: { name: profile.name, targetRole: profile.targetRole, skills: profile.skills, education: profile.education, pathway: { family: careerPathway.family, requiredSkills: careerPathway.skills, roadmap: careerPathway.lessons.map(item => ({ skill: item.skill, detail: item.detail })) } },
             debug: debugMode
           }
         : {
             mode: 'advisor',
             prompt,
-            profile: { ...profile, name: profile.name, targetRole: profile.targetRole }
+            profile: { ...profile, name: profile.name, targetRole: profile.targetRole, pathway: { family: careerPathway.family, requiredSkills: careerPathway.skills, roadmap: careerPathway.lessons.map(item => ({ skill: item.skill, detail: item.detail })) } }
           };
       const response = await fetch(endpoint, {
         method: 'POST',

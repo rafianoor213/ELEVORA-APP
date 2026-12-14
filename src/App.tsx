@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import CareerToolkit from './CareerToolkit';
 import CareerSectors from './CareerSectors';
+import { getCareerPathway, isSkillCovered } from './careerPathways';
 
 import {
   Activity,
@@ -59,58 +60,6 @@ const initialProfile: Profile = {
   skills: ['HTML', 'CSS'],
   hours: 6,
 };
-const requiredSkills = [
-  'HTML',
-  'CSS',
-  'JavaScript',
-  'Responsive Design',
-  'Git & GitHub',
-  'React',
-  'API Integration',
-];
-const lessons = [
-  {
-    id: 'js',
-    stage: '01',
-    skill: 'JavaScript fundamentals',
-    detail: 'Variables, functions, arrays, DOM and events',
-    time: '8 hours',
-    resource: 'https://javascript.info/',
-  },
-  {
-    id: 'responsive',
-    stage: '02',
-    skill: 'Responsive design',
-    detail: 'Build layouts that work across screen sizes',
-    time: '4 hours',
-    resource:
-      'https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout/Responsive_Design',
-  },
-  {
-    id: 'git',
-    stage: '03',
-    skill: 'Git & GitHub',
-    detail: 'Version control, commits, branches and repositories',
-    time: '3 hours',
-    resource: 'https://docs.github.com/en/get-started',
-  },
-  {
-    id: 'react',
-    stage: '04',
-    skill: 'React fundamentals',
-    detail: 'Components, props, state and hooks',
-    time: '10 hours',
-    resource: 'https://react.dev/learn',
-  },
-  {
-    id: 'api',
-    stage: '05',
-    skill: 'API integration',
-    detail: 'Fetch data, handle loading and error states',
-    time: '4 hours',
-    resource: 'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API',
-  },
-];
 const jobs = [
   {
     title: 'Frontend Developer Intern',
@@ -259,6 +208,14 @@ function App() {
   const [projectBusy, setProjectBusy] = useState(false);
   const [teamModal, setTeamModal] = useState(false);
   const [textScale, setTextScale] = useState(() => readSaved('elevora-text-scale', 1));
+  const careerPathway = getCareerPathway(profile.targetRole);
+  const requiredSkills = careerPathway.skills;
+  const lessons = careerPathway.lessons;
+  const roleProgressPrefix = careerPathway.id + ':' + profile.targetRole.toLowerCase().replace(/[^a-z0-9]+/g, '-') + ':';
+  const activeCompleted = completed
+    .filter(id => id.startsWith(roleProgressPrefix))
+    .map(id => id.slice(roleProgressPrefix.length));
+
   useEffect(() => {
     document.documentElement.style.zoom = String(textScale);
     safeSetItem('elevora-text-scale', JSON.stringify(textScale));
@@ -273,30 +230,27 @@ function App() {
     safeSetItem('elevora-project', JSON.stringify(project));
   }, [project]);
   const missing = useMemo(
-    () =>
-      requiredSkills.filter(
-        s =>
-          !profile.skills.includes(s) &&
-          !(s === 'JavaScript' && completed.includes('js')) &&
-          !(s === 'Responsive Design' && completed.includes('responsive')) &&
-          !(s === 'Git & GitHub' && completed.includes('git')) &&
-          !(s === 'React' && completed.includes('react')) &&
-          !(s === 'API Integration' && completed.includes('api'))
-      ),
-    [profile.skills, completed]
+    () => requiredSkills.filter(skill =>
+      !isSkillCovered(profile.skills, skill) &&
+      !activeCompleted.includes(lessons.find(lesson => lesson.skill === skill)?.id || '')
+    ),
+    [profile.skills, activeCompleted, requiredSkills, lessons]
   );
   const skillScore = Math.round(
     ((requiredSkills.length - missing.length) / requiredSkills.length) * 100
   );
-  const progress = Math.round((completed.length / lessons.length) * 100);
+  const progress = Math.round((activeCompleted.length / lessons.length) * 100);
   const notify = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 2800);
   };
-  const toggleLesson = (id: string) =>
-    setCompleted(old =>
-      old.includes(id) ? old.filter(x => x !== id) : [...old, id]
+  const toggleLesson = (id: string) => {
+    const scopedId = roleProgressPrefix + id;
+    setCompleted(old => old.includes(scopedId)
+      ? old.filter(value => value !== scopedId)
+      : [...old, scopedId]
     );
+  };
   const askAI = (mode: 'advisor' | 'project') => {
     const prompt =
       mode === 'advisor'
@@ -348,7 +302,7 @@ function App() {
       (skills.filter(
         s =>
           profile.skills.includes(s) ||
-          completed.some(id =>
+          activeCompleted.some(id =>
             lessons
               .find(l => l.id === id)
               ?.skill.toLowerCase()
@@ -707,7 +661,7 @@ function App() {
                   </div>
                   <div className="stat-value">{progress}%</div>
                   <div className="stat-foot">
-                    {completed.length} of {lessons.length} modules completed
+                    {activeCompleted.length} of {lessons.length} modules completed
                   </div>
                   <div className="mini-track purple">
                     <i style={{ width: progress + '%' }} />
@@ -769,7 +723,7 @@ function App() {
                   <p>Follow a roadmap shaped around real role requirements.</p>
                   <div className="journey-bottom">
                     <span>
-                      {completed.length}/{lessons.length} lessons done
+                      {activeCompleted.length}/{lessons.length} lessons done
                     </span>
                     <ArrowRight size={17} />
                   </div>
@@ -1092,7 +1046,7 @@ function App() {
                       <div className="skill-line" key={s}>
                         <span>{s}</span>
                         <span className="status-have">
-                          <Check size={14} /> In profile
+                          <Check size={14} /> {isSkillCovered(profile.skills, s) ? 'In profile' : 'Roadmap completed'}
                         </span>
                       </div>
                     ))}
@@ -1120,10 +1074,7 @@ function App() {
               <div className="panel gap-explainer">
                 <h3>Why these skills matter</h3>
                 <p className="muted">
-                  JavaScript brings interactivity to web pages. Responsive
-                  design makes products usable across devices. Git supports
-                  collaboration, while React and API integration help you build
-                  more complete applications.
+                  {careerPathway.summary} {careerPathway.evidence}
                 </p>
                 <button
                   className="btn btn-primary"
@@ -1142,8 +1093,9 @@ function App() {
                     PERSONALIZED FOR {profile.targetRole.toUpperCase()}
                   </div>
                   <h2>Your next skill, your next milestone.</h2>
+                  <p className="muted">{careerPathway.family} · {requiredSkills.length} core skills · {lessons.length} learning modules</p>
                   <p className="muted">
-                    A focused path based on the skills you want to strengthen.
+                    {careerPathway.summary} Your modules are selected for this career pathway.
                   </p>
                 </div>
                 <div className="roadmap-progress">
@@ -1159,13 +1111,13 @@ function App() {
                   <div
                     key={l.id}
                     className={
-                      completed.includes(l.id)
+                      activeCompleted.includes(l.id)
                         ? 'roadmap-item done'
                         : 'roadmap-item'
                     }
                   >
                     <div className="roadmap-marker">
-                      {completed.includes(l.id) ? <Check size={17} /> : l.stage}
+                      {activeCompleted.includes(l.id) ? <Check size={17} /> : l.stage}
                     </div>
                     <div className="roadmap-detail">
                       <div className="lesson-meta">
@@ -1179,13 +1131,13 @@ function App() {
                     </div>
                     <button
                       className={
-                        completed.includes(l.id)
+                        activeCompleted.includes(l.id)
                           ? 'btn btn-complete'
                           : 'btn btn-outline'
                       }
                       onClick={() => toggleLesson(l.id)}
                     >
-                      {completed.includes(l.id) ? (
+                      {activeCompleted.includes(l.id) ? (
                         <>
                           <Check size={15} /> Completed
                         </>
@@ -1365,7 +1317,7 @@ function App() {
                   </div>
                   <h4>Learning completed</h4>
                   <div className="tag-row">
-                    {completed.map(id => (
+                    {activeCompleted.map(id => (
                       <span className="tag-green" key={id}>
                         {lessons.find(l => l.id === id)?.skill} · Completed
                       </span>
@@ -1389,7 +1341,7 @@ function App() {
                 <section className="panel">
                   <h3>Portfolio highlights</h3>
                   <div className="portfolio-stat">
-                    <b>{completed.length}</b>
+                    <b>{activeCompleted.length}</b>
                     <span>Learning modules completed</span>
                   </div>
                   <div className="portfolio-stat">
@@ -1463,7 +1415,7 @@ function App() {
                           key={s}
                           className={
                             profile.skills.includes(s) ||
-                            completed.some(id =>
+                            activeCompleted.some(id =>
                               lessons
                                 .find(l => l.id === id)
                                 ?.skill.toLowerCase()

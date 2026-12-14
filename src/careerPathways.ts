@@ -235,5 +235,9 @@ export function isSkillCovered(profileSkills: string[], requiredSkill: string): 
   const normalized = profileSkills.map(skill => skill.trim().toLowerCase());
   if (normalized.includes(requiredSkill.toLowerCase())) return true;
   const aliases = skillAliases[requiredSkill] || [];
-  return aliases.some(alias => normalized.some(skill => skill === alias || skill.split(/[^a-z0-9+#/]+/).includes(alias) || (alias.length >= 4 && skill.includes(alias))));
+  return aliases.some(alias => normalized.some(skill =>
+    skill === alias ||
+    skill.split(/[^a-z0-9+#/]+/).includes(alias) ||
+    (alias.length >= 4 && skill.includes(alias))
+  ));
 }
