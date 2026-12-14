@@ -434,9 +434,36 @@ function App() {
                   setDraft({ ...draft, targetRole: e.target.value })
                 }
               >
-                <option>Frontend Developer</option>
-                <option>UI/UX Designer</option>
-                <option>Backend Developer</option>
+                {[
+                  'Frontend Developer',
+                  'Backend Developer',
+                  'Full-stack Developer',
+                  'Mobile App Developer',
+                  'AI Engineer',
+                  'Machine Learning Engineer',
+                  'Data Analyst',
+                  'Data Scientist',
+                  'Cybersecurity Analyst',
+                  'Cloud Engineer',
+                  'DevOps Engineer',
+                  'Product Manager',
+                  'Business Analyst',
+                  'Digital Marketer',
+                  'Accountant',
+                  'Financial Analyst',
+                  'Civil Engineer',
+                  'Electrical Engineer',
+                  'Mechanical Engineer',
+                  'Robotics Engineer',
+                  'UI Designer',
+                  'UX Designer',
+                  'Product Designer',
+                  'Nurse',
+                  'Public Health Associate',
+                  'Research Assistant',
+                  'Teacher',
+                  'Instructional Designer',
+                ].map(role => <option key={role}>{role}</option>)}
               </select>
             </label>
           </div>
