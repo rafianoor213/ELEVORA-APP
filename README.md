@@ -10,7 +10,7 @@
 
 ## 🌐 Live Demo
 
-🔗 **Live Application:** https://elevoraapp.netlify.app/
+🔗 **Live Application:** https://elevora-app.netlify.app/
 
 ---
 
@@ -123,7 +123,7 @@ Output:
 
 ### 2. Open in Your Browser
 Navigate to:
-👉 **`https://elevoraapp.netlify.app/`**
+👉 **`https://elevora-app.netlify.app/`**
 
 *(Alternatively, you can also double-click `static/index.html` directly in your browser. The application includes a self-contained client-side data engine that operates 100% interactively even without the server running!)*
 
