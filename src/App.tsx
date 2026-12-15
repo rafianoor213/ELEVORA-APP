@@ -176,12 +176,16 @@ function readSaved<T>(
 }
 function App() {
   const [page, setPage] = useState('Overview');
+  const [roadmapLessonId, setRoadmapLessonId] = useState<string>();
   useEffect(() => {
     const initialState = { elevoraPage: 'Overview' };
     if (!window.history.state?.elevoraPage) window.history.replaceState(initialState, '', window.location.href);
     const handlePopState = (event: PopStateEvent) => {
       const destination = event.state?.elevoraPage;
-      if (typeof destination === 'string') setPage(destination);
+      if (typeof destination === 'string') {
+        setPage(destination);
+        setRoadmapLessonId(event.state.roadmapLessonId);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -227,6 +231,12 @@ function App() {
     .filter(id => id.startsWith(roleProgressPrefix))
     .map(id => id.slice(roleProgressPrefix.length));
 
+  useEffect(() => {
+    if (page !== 'Learning Roadmap' || !roadmapLessonId || onboarding) return;
+    const lesson = document.getElementById(`roadmap-lesson-${roadmapLessonId}`);
+    lesson?.focus({ preventScroll: true });
+    lesson?.scrollIntoView({ block: 'start' });
+  }, [page, roadmapLessonId, onboarding]);
   useEffect(() => {
     document.documentElement.style.zoom = String(textScale);
     safeSetItem('elevora-text-scale', JSON.stringify(textScale));
@@ -323,9 +333,12 @@ function App() {
         skills.length) *
         100
     );
-  const go = (id: string) => {
-    if (id !== page) window.history.pushState({ elevoraPage: id }, '', window.location.href);
+  const go = (id: string, lessonId?: string) => {
+    if (id !== page || lessonId !== roadmapLessonId) {
+      window.history.pushState({ elevoraPage: id, roadmapLessonId: lessonId }, '', window.location.href);
+    }
     setPage(id);
+    setRoadmapLessonId(lessonId);
     setMobileOpen(false);
     setAnswer('');
   };
@@ -1073,14 +1086,28 @@ function App() {
                       {missing.length}
                     </span>
                   </div>
-                  {missing.map((s, i) => (
-                    <div className="skill-line" key={s}>
-                      <span>{s}</span>
-                      <span className={i < 2 ? 'priority high' : 'priority'}>
-                        {i < 2 ? 'High priority' : 'Next step'}
-                      </span>
-                    </div>
-                  ))}
+                  {missing.map((skill, index) => {
+                    const lesson = lessons.find(item => item.skill === skill);
+                    const priority = index < 2 ? 'High priority' : 'Next step';
+                    const priorityClass = index < 2 ? 'priority high' : 'priority';
+                    return (
+                      <div className="skill-line" key={skill}>
+                        <span>{skill}</span>
+                        {lesson ? (
+                          <button
+                            type="button"
+                            className={priorityClass}
+                            aria-label={`${priority}: View roadmap lesson for ${skill}`}
+                            onClick={() => go('Learning Roadmap', lesson.id)}
+                          >
+                            {priority} <ArrowRight size={12} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <span className={priorityClass}>{priority}</span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </section>
               </div>
               <div className="panel gap-explainer">
@@ -1120,8 +1147,11 @@ function App() {
               </div>
               <div className="roadmap-list">
                 {lessons.map(l => (
-                  <div
+                  <section
                     key={l.id}
+                    id={`roadmap-lesson-${l.id}`}
+                    aria-labelledby={`roadmap-title-${l.id}`}
+                    tabIndex={-1}
                     className={
                       activeCompleted.includes(l.id)
                         ? 'roadmap-item done'
@@ -1135,7 +1165,7 @@ function App() {
                       <div className="lesson-meta">
                         MODULE {l.stage} <span>·</span> {l.time}
                       </div>
-                      <h3>{l.skill}</h3>
+                      <h3 id={`roadmap-title-${l.id}`}>{l.skill}</h3>
                       <p>{l.detail}</p>
                       <a href={l.resource} target="_blank" rel="noreferrer">
                         Open free learning resource <ArrowRight size={13} />
@@ -1157,7 +1187,7 @@ function App() {
                         'Mark complete'
                       )}
                     </button>
-                  </div>
+                  </section>
                 ))}
               </div>
               <div className="sample-note">

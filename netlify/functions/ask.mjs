@@ -1,4 +1,5 @@
-import { handler as knowledgeHandler } from "./knowledge.mjs";
+import { GoogleGenAI } from "@google/genai";
+import knowledgeHandler from "./knowledge.mjs";
 
 const DEFAULT_GENERATION_MODEL = "gemini-3.5-flash-lite";
 export const KB_SIMILARITY_THRESHOLD = 0.55;
@@ -21,27 +22,22 @@ const cors = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
-const json = (body, statusCode = 200, extraHeaders = {}) => ({
-  statusCode,
+const json = (body, status = 200, extraHeaders = {}) => Response.json(body, {
+  status,
   headers: {
     ...cors,
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     ...extraHeaders
-  },
-  body: JSON.stringify(body)
+  }
 });
 
-const getClientIp = event => {
-  const entries = Object.entries(event?.headers || {});
-  const lookup = name => {
-    const match = entries.find(([key]) => key.toLowerCase() === name);
-    return match ? String(match[1] || "") : "";
-  };
+const getClientIp = (request, context) => {
   const raw =
-    lookup("x-nf-client-connection-ip") ||
-    lookup("x-forwarded-for") ||
-    lookup("client-ip") ||
+    context?.ip ||
+    request.headers.get("x-nf-client-connection-ip") ||
+    request.headers.get("x-forwarded-for") ||
+    request.headers.get("client-ip") ||
     "unknown";
   return raw.split(",")[0].trim() || "unknown";
 };
@@ -168,7 +164,7 @@ const extractWebSources = data => {
 
 const sanitizeMessage = error => {
   let msg = error instanceof Error ? error.message : String(error || "Provider error");
-  for (const secret of [process.env.GEMINI_API_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.ELEVORA_RAG_ADMIN_TOKEN, process.env.SUPABASE_URL]) {
+  for (const secret of [process.env.GEMINI_API_KEY, process.env.NETLIFY_AI_GATEWAY_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.ELEVORA_RAG_ADMIN_TOKEN, process.env.SUPABASE_URL]) {
     if (secret && secret.trim() && msg.includes(secret.trim())) {
       msg = msg.split(secret.trim()).join("[redacted]");
     }
@@ -177,37 +173,26 @@ const sanitizeMessage = error => {
 };
 
 const callGemini = async (promptText, systemInstruction, { useWebSearch = false } = {}) => {
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   const model = (process.env.GEMINI_MODEL || DEFAULT_GENERATION_MODEL).trim() || DEFAULT_GENERATION_MODEL;
-  if (!apiKey) {
-    throw new Error("Missing GEMINI_API_KEY configuration.");
-  }
-
-  const requestBody = {
-    systemInstruction: { parts: [{ text: systemInstruction }] },
-    contents: [{ role: "user", parts: [{ text: promptText }] }],
-    ...(useWebSearch ? { tools: [{ google_search: {} }] } : {})
-  };
-
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify(requestBody)
-  });
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (response.status === 404) {
+  let data;
+  try {
+    const ai = new GoogleGenAI({});
+    data = await ai.models.generateContent({
+      model,
+      contents: promptText,
+      config: {
+        systemInstruction,
+        ...(useWebSearch ? { tools: [{ googleSearch: {} }] } : {})
+      }
+    });
+  } catch (error) {
+    if (error?.status === 404) {
       throw new Error(`Model "${model}" was not found (404). Update GEMINI_MODEL (for example, gemini-3.5-flash-lite).`);
     }
-    const providerMsg = String(data.error?.message || "provider error");
-    if (useWebSearch && response.status === 400 && /search|tool|grounding/i.test(providerMsg)) {
+    if (useWebSearch && error?.status === 400 && /search|tool|grounding/i.test(error.message)) {
       throw new Error(`Model "${model}" does not support Google Search grounding (400). Update GEMINI_MODEL (for example, gemini-3.5-flash-lite).`);
     }
-    throw new Error(`Gemini generation failed (${response.status}): ${providerMsg}`);
+    throw error;
   }
   const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
   if (!text) {
@@ -220,11 +205,11 @@ const callGemini = async (promptText, systemInstruction, { useWebSearch = false 
   };
 };
 
-export const handler = async event => {
-  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: cors, body: "" };
-  if (event.httpMethod !== "POST") return json({ success: false, error: "Method not allowed. Use POST." }, 405);
+export default async (request, context) => {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return json({ success: false, error: "Method not allowed. Use POST." }, 405);
 
-  const clientIp = getClientIp(event);
+  const clientIp = getClientIp(request, context);
   const limitCheck = checkRateLimit(clientIp);
   if (!limitCheck.allowed) {
     return json(
@@ -236,7 +221,7 @@ export const handler = async event => {
 
   let body;
   try {
-    body = JSON.parse(event.body || "{}");
+    body = JSON.parse(await request.text() || "{}");
   } catch {
     return json({ success: false, error: "Request body must be valid JSON." }, 400);
   }
@@ -246,22 +231,15 @@ export const handler = async event => {
     return json({ success: false, error: `Provide a question between 2 and ${MAX_QUESTION_LENGTH} characters.` }, 400);
   }
 
-  const rawParams = new URLSearchParams(event.rawQuery || "");
+  const rawParams = new URL(request.url).searchParams;
   const debug = rawParams.get("debug") === "1" || body.debug === true;
 
-  const retrievalRes = await knowledgeHandler({
-    httpMethod: "GET",
-    rawQuery: new URLSearchParams({ q: question }).toString()
-  });
+  const knowledgeUrl = new URL("/api/v1/knowledge", request.url);
+  knowledgeUrl.searchParams.set("q", question);
+  const retrievalRes = await knowledgeHandler(new Request(knowledgeUrl));
+  const retrieval = await retrievalRes.json();
 
-  let retrieval;
-  try {
-    retrieval = JSON.parse(retrievalRes.body || "{}");
-  } catch {
-    retrieval = {};
-  }
-
-  if (retrievalRes.statusCode !== 200 || retrieval.success === false) {
+  if (!retrievalRes.ok || retrieval.success === false) {
     return json(
       {
         success: false,
@@ -271,7 +249,7 @@ export const handler = async event => {
           ? { missing_environment_variables: retrieval.missing_environment_variables }
           : {})
       },
-      retrievalRes.statusCode || 502
+      retrievalRes.status
     );
   }
 

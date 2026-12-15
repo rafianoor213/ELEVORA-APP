@@ -29,10 +29,12 @@ Configure these in Site configuration > Environment variables (or Project config
 
 | Variable | Value |
 |---|---|
-| `GEMINI_API_KEY` | Gemini API key from Google AI Studio |
+| `ELEVORA_EMBEDDING_API_KEY` | Google AI Studio credential for the existing `gemini-embedding-001` index. An existing manually configured `GEMINI_API_KEY` still works for embeddings when no Gateway base URL is supplied. |
 | `SUPABASE_URL` | Supabase project URL, e.g. `https://YOUR_PROJECT_REF.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key; secret, server-side only |
 | `ELEVORA_RAG_ADMIN_TOKEN` | A newly generated long random secret used only to authorize corpus ingestion |
+
+Answer generation uses the Gemini SDK's default configuration, which can pick up Netlify AI Gateway automatically when `GEMINI_API_KEY` is not manually configured. The existing embedding model still uses Google directly; Gateway credentials are not sent to that endpoint.
 
 Never put these values in React/Vite `VITE_*` variables, source code, GitHub commits, screenshots, or public API responses. Do not use the Supabase anon key for this server-side operation.
 
