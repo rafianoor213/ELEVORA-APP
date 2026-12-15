@@ -1717,6 +1717,7 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border-top: 1px solid var(--border);
   padding: 13px 0;
   font-size: 13px;
@@ -1747,6 +1748,18 @@ select option {
   background: rgba(145, 120, 255, 0.16);
   border-color: rgba(145, 120, 255, 0.30);
   color: var(--accent-secondary);
+}
+
+button.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+button.priority:hover {
+  color: var(--ink);
+  border-color: var(--accent-secondary);
 }
 
 .gap-explainer {
@@ -1814,7 +1827,13 @@ select option {
   align-items: center;
   gap: 16px;
   margin-bottom: 10px;
+  scroll-margin-top: 84px;
   transition: transform 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
+}
+
+.roadmap-item:focus {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
 }
 
 .roadmap-marker {
