@@ -1326,6 +1326,12 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
+  text-align: left;
+}
+
+.skill-pick svg {
+  flex-shrink: 0;
 }
 
 .skill-pick.selected {
@@ -2308,6 +2314,7 @@ button.priority:hover {
 .pick-dot {
   width: 13px;
   height: 13px;
+  flex-shrink: 0;
   border: 1.5px solid var(--dim);
   border-radius: 50%;
 }

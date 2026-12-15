@@ -134,6 +134,41 @@ function getRagEnv() {
   };
 }
 
+function searchLocalKnowledge(query: string, limit = 5) {
+  const stopWords = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'what', 'how', 'are', 'you', 'your', 'can', 'from', 'into', 'about']);
+  const tokens = Array.from(
+    new Set(
+      query
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(token => token.length >= 2 && !stopWords.has(token))
+    )
+  );
+  if (tokens.length === 0) return [];
+
+  return knowledgeBase
+    .map(doc => {
+      const haystack = `${doc.title} ${doc.source} ${doc.content}`.toLowerCase();
+      let hits = 0;
+      for (const token of tokens) {
+        if (haystack.includes(token)) hits += 1;
+      }
+      const similarity = hits / tokens.length;
+      return {
+        id: doc.id,
+        title: doc.title,
+        source: doc.source,
+        url: doc.url,
+        excerpt: doc.content,
+        similarity: Number(similarity.toFixed(3)),
+        origin: 'knowledge_base' as const,
+      };
+    })
+    .filter(item => item.similarity >= 0.25)
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, limit);
+}
+
 async function embedKnowledge(text: string, taskType: string, title?: string): Promise<number[]> {
   const cfg = getRagEnv();
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent`, {
@@ -293,11 +328,13 @@ async function startServer() {
       .filter(([, value]) => !value)
       .map(([key]) => key);
 
-    if (missing.length) {
+    const isRagConfigured = missing.length === 0;
+
+    if (req.method === 'POST' && !isRagConfigured) {
       res.status(503).json({
         success: false,
         code: 'RAG_SETUP_REQUIRED',
-        message: `Missing required server-side environment variable(s): ${missing.join(', ')}. Apply the Supabase migration and configure them in Netlify.`,
+        message: `Missing required server-side environment variable(s): ${missing.join(', ')}. Apply the Supabase migration and configure them.`,
         missing_environment_variables: missing,
       });
       return;
@@ -424,6 +461,24 @@ async function startServer() {
     }
     const limit = Math.max(1, Math.min(8, Number(req.query.limit) || 5));
 
+    if (!isRagConfigured) {
+      const localSources = searchLocalKnowledge(query, limit);
+      res.json({
+        success: true,
+        retrieval: 'In-memory ELEVORA knowledge base fallback',
+        embedding_model: 'local-keyword-match',
+        embedding_dimensions: 0,
+        generated_at: new Date().toISOString(),
+        query,
+        grounded: localSources.length > 0,
+        answer: localSources.length
+          ? 'Answer using only the retrieved evidence. Cite each source title and URL; abstain when evidence is insufficient.'
+          : 'No sufficiently similar ELEVORA source was found. Do not invent an answer.',
+        sources: localSources.map(({ origin: _origin, ...rest }) => rest),
+      });
+      return;
+    }
+
     try {
       const vector = await embedKnowledge(query, 'RETRIEVAL_QUERY');
       const rows = (await supabaseFetch('/rest/v1/rpc/match_elevora_knowledge', {
@@ -487,11 +542,58 @@ async function startServer() {
       .map(([key]) => key);
 
     if (missing.length) {
-      res.status(503).json({
-        success: false,
-        code: 'RAG_SETUP_REQUIRED',
-        error: `Missing required server-side environment variable(s): ${missing.join(', ')}. Apply the Supabase migration and configure them.`,
-        missing_environment_variables: missing,
+      const profile: ProfileInput = body.profile && typeof body.profile === 'object' ? body.profile : {};
+      const localSources = searchLocalKnowledge(question, 3);
+      const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
+
+      if (cfg.gemini) {
+        try {
+          const ai = new GoogleGenAI({
+            apiKey: cfg.gemini,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+          });
+          const kbContext = localSources.length
+            ? '\n\nRelevant ELEVORA Knowledge Base:\n' +
+              localSources.map((s, i) => `[${i + 1}] ${s.title} (${s.url}): ${s.excerpt}`).join('\n')
+            : '';
+          const systemInstruction =
+            'You are ELEVORA AI Career Coach, a helpful career mentor for students and early-career professionals. ' +
+            'Provide clear, practical, honest guidance tailored to the learner profile. Do not invent qualifications, metrics, or guaranteed outcomes.';
+          const contextPrefix = `Learner: ${profile.name || 'Student'} | Target role: ${profile.targetRole || 'Frontend Developer'} | Current skills: ${(profile.skills || []).join(', ') || 'Fundamentals'}${kbContext}\n\nQuestion: `;
+          const response = await ai.models.generateContent({
+            model,
+            contents: contextPrefix + question,
+            config: { systemInstruction },
+          });
+          const answer = (response.text || '').trim();
+          if (answer) {
+            res.json({
+              success: true,
+              grounded: localSources.length > 0,
+              abstained: false,
+              origin: localSources.length > 0 ? 'knowledge_base' : 'gemini-coach',
+              model,
+              answer,
+              sources: localSources,
+            });
+            return;
+          }
+        } catch {
+          // Fall back gracefully to rule-based guidance if Gemini API is unavailable
+        }
+      }
+
+      const fallbackAnswer = localSources.length
+        ? `${localSources[0].excerpt}\n\n${buildRuleBasedAiResponse(question, profile)}`
+        : buildRuleBasedAiResponse(question, profile);
+
+      res.json({
+        success: true,
+        grounded: localSources.length > 0,
+        abstained: false,
+        origin: localSources.length > 0 ? 'knowledge_base' : 'rule-based-engine',
+        answer: fallbackAnswer,
+        sources: localSources,
       });
       return;
     }

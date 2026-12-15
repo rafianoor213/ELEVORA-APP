@@ -58,7 +58,7 @@ const initialProfile: Profile = {
   email: 'alex@example.com',
   education: 'University student',
   targetRole: 'Frontend Developer',
-  skills: ['HTML', 'CSS'],
+  skills: ['Web or app development'],
   hours: 6,
 };
 const jobs = [
@@ -410,7 +410,7 @@ function App() {
               <select
                 value={draft.targetRole}
                 onChange={e =>
-                  setDraft({ ...draft, targetRole: e.target.value })
+                  setDraft({ ...draft, targetRole: e.target.value, skills: [] })
                 }
               >
                 {[
@@ -448,14 +448,7 @@ function App() {
           </div>
           <div className="field-label">SKILLS YOU ALREADY HAVE</div>
           <div className="skill-picks">
-            {[
-              'HTML',
-              'CSS',
-              'JavaScript',
-              'Responsive Design',
-              'Git & GitHub',
-              'React',
-            ].map(s => (
+            {getCareerPathway(draft.targetRole).skills.map(s => (
               <button
                 key={s}
                 className={

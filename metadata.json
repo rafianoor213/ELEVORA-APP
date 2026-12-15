@@ -1,5 +1,8 @@
 {
   "name": "Elevora AI",
   "description": "Elevora AI — Learn, prove your skills, and discover career opportunities.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
