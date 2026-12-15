@@ -1,6 +1,6 @@
 # Netlify deployment
 
-This repository contains the redesigned ELEVORA AI React/Vite frontend. Netlify serves the frontend while the AI API remains on the existing AppDeploy backend.
+This repository contains the ELEVORA AI React/Vite frontend. Netlify serves the frontend and handles `/api/v1/ask` and `/api/v1/knowledge` with Netlify Functions.
 
 ## Build settings
 - Base directory: repository root
@@ -8,7 +8,9 @@ This repository contains the redesigned ELEVORA AI React/Vite frontend. Netlify 
 - Publish directory: `dist`
 - Node.js: 22 (configured in `netlify.toml`)
 
-The `/api/*` rewrite in `netlify.toml` proxies AI requests to the existing AppDeploy backend. Keep that backend deployed for AI advisor and project-feedback features.
+Netlify secrets scanning skips only `ENABLE_WEB_SEARCH`, a non-secret feature flag that caused false positives. Credential scanning remains enabled.
+
+The `/api/*` fallback in `netlify.toml` still proxies older endpoints to the existing AppDeploy backend.
 
 ## Deploy
 Import `rafianoor213/ELEVORA-APP` from GitHub in Netlify and deploy the `main` branch. Future commits to `main` will trigger deploys automatically.
