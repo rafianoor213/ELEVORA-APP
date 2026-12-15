@@ -18,7 +18,7 @@ export const knowledgeBase = [
 ];
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
-const json = (body, statusCode = 200) => ({ statusCode, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(body) });
+const json = (body, status = 200) => Response.json(body, { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
 export const chunkKnowledge = docs => docs.flatMap(doc => {
   const text = String(doc.content || "").replace(/\s+/g, " ").trim();
@@ -74,14 +74,23 @@ export const chunkKnowledge = docs => docs.flatMap(doc => {
   return chunks;
 });
 
+const embeddingKey = () => {
+  const dedicatedKey = (process.env.ELEVORA_EMBEDDING_API_KEY || "").trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const gatewayKey = (process.env.NETLIFY_AI_GATEWAY_KEY || "").trim();
+  const legacyKey = process.env.GOOGLE_GEMINI_BASE_URL ? "" : geminiKey;
+  const key = dedicatedKey || legacyKey;
+  return key === gatewayKey ? "" : key;
+};
+
 const env = () => ({
-  gemini: (process.env.GEMINI_API_KEY || "").trim(),
+  gemini: embeddingKey(),
   url: (process.env.SUPABASE_URL || "").trim().replace(/\/$/, ""),
   service: (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim(),
   admin: (process.env.ELEVORA_RAG_ADMIN_TOKEN || "").trim()
 });
 const missingEnv = c => Object.entries({
-  GEMINI_API_KEY: c.gemini,
+  ELEVORA_EMBEDDING_API_KEY: c.gemini,
   SUPABASE_URL: c.url,
   SUPABASE_SERVICE_ROLE_KEY: c.service,
   ELEVORA_RAG_ADMIN_TOKEN: c.admin
@@ -143,10 +152,10 @@ const supabase = async (path, options = {}) => {
   return data;
 };
 
-const isAdmin = event => {
+const isAdmin = request => {
   const expected = env().admin;
   if (!expected) return false;
-  const header = event.headers?.authorization || event.headers?.Authorization || "";
+  const header = request.headers.get("authorization") || "";
   const supplied = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!supplied) return false;
   const expectedDigest = createHash("sha256").update(expected, "utf8").digest();
@@ -235,8 +244,8 @@ const search = async (query, limit) => {
   return Array.isArray(rows) ? rows : [];
 };
 
-export const handler = async event => {
-  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: cors, body: "" };
+export default async request => {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   const c = env();
   const missing = missingEnv(c);
   if (missing.length) {
@@ -248,10 +257,10 @@ export const handler = async event => {
     }, 503);
   }
 
-  if (event.httpMethod === "POST") {
-    if (!isAdmin(event)) return json({ success: false, error: "Unauthorized" }, 401);
+  if (request.method === "POST") {
+    if (!isAdmin(request)) return json({ success: false, error: "Unauthorized" }, 401);
     let body;
-    try { body = JSON.parse(event.body || "{}"); } catch { return json({ error: "Request body must be valid JSON." }, 400); }
+    try { body = JSON.parse(await request.text() || "{}"); } catch { return json({ error: "Request body must be valid JSON." }, 400); }
     if (body.action !== "ingest") return json({ error: "Use action=ingest." }, 400);
 
     const dryRun = Boolean(body.dryRun);
@@ -282,8 +291,8 @@ export const handler = async event => {
     });
   }
 
-  if (event.httpMethod !== "GET") return json({ error: "Method not allowed. Use GET or POST." }, 405);
-  const params = new URLSearchParams(event.rawQuery || "");
+  if (request.method !== "GET") return json({ error: "Method not allowed. Use GET or POST." }, 405);
+  const params = new URL(request.url).searchParams;
   const query = (params.get("q") || "").trim();
   if (query.length < 2 || query.length > 1000) return json({ error: "Provide a query between 2 and 1000 characters." }, 400);
   const limit = Math.max(1, Math.min(8, Number(params.get("limit")) || 5));

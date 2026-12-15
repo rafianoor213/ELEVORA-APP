@@ -5,6 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  SECRETS_SCAN_OMIT_KEYS = "ENABLE_WEB_SEARCH"
 
 [[redirects]]
   from = "/api/v1/ask"

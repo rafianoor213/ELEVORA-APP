@@ -1,8 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chunkKnowledge, handler, knowledgeBase } from "../netlify/functions/knowledge.mjs";
+import handler, { chunkKnowledge, knowledgeBase } from "../netlify/functions/knowledge.mjs";
 
-const ENV_NAMES = ["GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ELEVORA_RAG_ADMIN_TOKEN"];
+const ENV_NAMES = [
+  "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL", "NETLIFY_AI_GATEWAY_KEY", "ELEVORA_EMBEDDING_API_KEY",
+  "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ELEVORA_RAG_ADMIN_TOKEN"
+];
+const knowledgeUrl = "https://elevora.test/api/v1/knowledge";
+
+const ingest = (body, headers) => handler(new Request(knowledgeUrl, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({ action: "ingest", ...body })
+}));
 
 function withEnv(overrides, fn) {
   const previous = Object.fromEntries(ENV_NAMES.map(name => [name, process.env[name]]));
@@ -50,12 +60,27 @@ test("long source passages are split into bounded, overlapping chunks", () => {
 
 test("semantic endpoint reports missing configuration rather than pretending to search", async () => {
   await withEnv({}, async () => {
-    const response = await handler({ httpMethod: "GET", rawQuery: "q=career+skills" });
-    const payload = JSON.parse(response.body);
-    assert.equal(response.statusCode, 503);
+    const response = await handler(new Request(`${knowledgeUrl}?q=career+skills`));
+    const payload = await response.json();
+    assert.equal(response.status, 503);
     assert.equal(payload.code, "RAG_SETUP_REQUIRED");
-    assert.ok(payload.missing_environment_variables.includes("GEMINI_API_KEY"));
-    assert.ok(payload.message.includes("GEMINI_API_KEY"));
+    assert.ok(payload.missing_environment_variables.includes("ELEVORA_EMBEDDING_API_KEY"));
+    assert.ok(payload.message.includes("ELEVORA_EMBEDDING_API_KEY"));
+  });
+});
+
+test("knowledge refuses to use injected Gateway credentials as a direct embedding key", async () => {
+  await withEnv({
+    GEMINI_API_KEY: "test-gateway-placeholder",
+    GOOGLE_GEMINI_BASE_URL: "https://gateway.test",
+    NETLIFY_AI_GATEWAY_KEY: "test-gateway-placeholder",
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
+    ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
+  }, async () => {
+    const response = await handler(new Request(`${knowledgeUrl}?q=career+skills`));
+    assert.equal(response.status, 503);
+    assert.deepEqual((await response.json()).missing_environment_variables, ["ELEVORA_EMBEDDING_API_KEY"]);
   });
 });
 
@@ -66,10 +91,10 @@ test("POST rejects invalid or missing admin bearer token with 401", async () => 
     SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
     ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
   }, async () => {
-    const noHeader = await handler({ httpMethod: "POST", headers: {}, body: JSON.stringify({ action: "ingest" }) });
-    assert.equal(noHeader.statusCode, 401);
-    const wrongHeader = await handler({ httpMethod: "POST", headers: { authorization: "Bearer wrong" }, body: JSON.stringify({ action: "ingest" }) });
-    assert.equal(wrongHeader.statusCode, 401);
+    const noHeader = await ingest({});
+    assert.equal(noHeader.status, 401);
+    const wrongHeader = await ingest({}, { authorization: "Bearer wrong" });
+    assert.equal(wrongHeader.status, 401);
   });
 });
 
@@ -88,13 +113,9 @@ test("POST dryRun returns counts without calling fetch for embeddings or DB writ
       SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
       ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
     }, async () => {
-      const response = await handler({
-        httpMethod: "POST",
-        headers: { authorization: "Bearer expected-token" },
-        body: JSON.stringify({ action: "ingest", dryRun: true })
-      });
-      const payload = JSON.parse(response.body);
-      assert.equal(response.statusCode, 200);
+      const response = await ingest({ dryRun: true }, { authorization: "Bearer expected-token" });
+      const payload = await response.json();
+      assert.equal(response.status, 200);
       assert.equal(fetchCalled, false);
       assert.equal(payload.success, true);
       assert.equal(payload.dryRun, true);
@@ -104,13 +125,9 @@ test("POST dryRun returns counts without calling fetch for embeddings or DB writ
       assert.equal(payload.failed, 0);
       assert.deepEqual(payload.errors, []);
 
-      const paged = await handler({
-        httpMethod: "POST",
-        headers: { authorization: "Bearer expected-token" },
-        body: JSON.stringify({ action: "ingest", dryRun: true, offset: 1, limit: 2 })
-      });
-      const pagedPayload = JSON.parse(paged.body);
-      assert.equal(paged.statusCode, 200);
+      const paged = await ingest({ dryRun: true, offset: 1, limit: 2 }, { authorization: "Bearer expected-token" });
+      const pagedPayload = await paged.json();
+      assert.equal(paged.status, 200);
       assert.equal(pagedPayload.offset, 1);
       assert.equal(pagedPayload.chunks, 2);
       assert.equal(pagedPayload.has_more, true);
@@ -148,13 +165,9 @@ test("POST ingest returns summary shape and continues when a chunk fails without
       SUPABASE_SERVICE_ROLE_KEY: "test-service-placeholder",
       ELEVORA_RAG_ADMIN_TOKEN: "expected-token"
     }, async () => {
-      const response = await handler({
-        httpMethod: "POST",
-        headers: { authorization: "Bearer expected-token" },
-        body: JSON.stringify({ action: "ingest", offset: 0, limit: 4 })
-      });
-      const payload = JSON.parse(response.body);
-      assert.equal(response.statusCode, 200);
+      const response = await ingest({ offset: 0, limit: 4 }, { authorization: "Bearer expected-token" });
+      const payload = await response.json();
+      assert.equal(response.status, 200);
       assert.equal(payload.success, false);
       assert.equal(payload.documents, 4);
       assert.equal(payload.chunks, 4);
